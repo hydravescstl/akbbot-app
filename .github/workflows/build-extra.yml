@@ -21,7 +21,7 @@ jobs:
         with:
           targets: wasm32-unknown-unknown
       - run: rustup target add wasm32-unknown-unknown
-      - run: cargo install wasm-bindgen-cli --version 0.2.100 --locked
+      - run: cargo install wasm-bindgen-cli --version 0.2.130 --locked
       - run: npm ci
       - name: Build thermal WASM
         shell: bash
@@ -48,7 +48,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-pc-windows-msvc,wasm32-unknown-unknown
-      - run: cargo install wasm-bindgen-cli --version 0.2.100 --locked
+      - run: cargo install wasm-bindgen-cli --version 0.2.130 --locked
       - run: npm ci
       - name: Build thermal WASM
         shell: pwsh
@@ -63,3 +63,4 @@ jobs:
             src-tauri/target/aarch64-pc-windows-msvc/release/bundle/nsis/*.exe
             src-tauri/target/aarch64-pc-windows-msvc/release/bundle/msi/*.msi
           if-no-files-found: error
+
