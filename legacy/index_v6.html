@@ -1,0 +1,3974 @@
+<!-- index v6: добавлен экспорт и импорт сборки (.json и код конфигурации) -->
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Конфигуратор АКБ</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Onest:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0C0E12;
+      --surface: #141820;
+      --surface-elevated: #1C222D;
+      --border: rgba(241, 245, 249, 0.09);
+      --border-strong: rgba(241, 245, 249, 0.16);
+
+      --text: #F1F5F9;
+      --text-secondary: #A1AEBE;
+      --muted: #6E7B8B;
+
+      --primary: #D97706;
+      --primary-bright: #F59E0B;
+      --primary-soft: rgba(217, 119, 6, 0.14);
+      --primary-border: rgba(245, 158, 11, 0.42);
+
+      --accent: #10B981;
+      --accent-bright: #34D399;
+      --accent-soft: rgba(16, 185, 129, 0.14);
+      --accent-border: rgba(16, 185, 129, 0.42);
+
+      --err: #EF4444;
+      --err-soft: rgba(239, 68, 68, 0.16);
+      --err-border: rgba(239, 68, 68, 0.42);
+
+      --glass: rgba(20, 24, 32, 0.92);
+      --float-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--primary-bright);
+
+      --r-schema: 4px;
+      --r-control: 10px;
+      --r-panel: 14px;
+      --touch-min: 44px;
+
+      --font-sans: 'Onest', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root:not([data-theme="dark"]) {
+        --bg: #F4F6F9;
+        --surface: #FFFFFF;
+        --surface-elevated: #E9EDF2;
+        --border: rgba(15, 23, 42, 0.12);
+        --border-strong: rgba(15, 23, 42, 0.22);
+
+        --text: #0F172A;
+        --text-secondary: #475569;
+        --muted: #64748B;
+
+        --glass: rgba(255, 255, 255, 0.94);
+        --float-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+      }
+    }
+
+    :where(button, input, select, summary):focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      height: 100vh;
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    svg.icon {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.65;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    .header {
+      padding: calc(10px + var(--safe-top)) 14px 10px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--r-schema);
+      border: 1px solid var(--primary-border);
+      background: var(--primary-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--primary-bright);
+      flex-shrink: 0;
+    }
+    .brand-title { font-size: 15px; font-weight: 700; letter-spacing: -0.015em; }
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .fit-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      min-height: 32px;
+      border-radius: var(--r-schema);
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .fit-pill.ok { background: var(--accent-soft); color: var(--accent-bright); border: 1px solid var(--accent-border); }
+    .fit-pill.err { background: var(--err-soft); color: #F87171; border: 1px solid var(--err-border); }
+    .fit-dot { width: 6px; height: 6px; border-radius: 1px; background: currentColor; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .kpi-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-schema);
+      padding: 8px 10px;
+    }
+    .kpi-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .kpi-val {
+      font-size: 15px;
+      font-weight: 700;
+      margin-top: 3px;
+      color: var(--text);
+    }
+    .kpi-val.primary { color: var(--primary-bright); }
+    .kpi-val.accent { color: var(--accent); }
+    .kpi-sub { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+    .header.compact { padding-bottom: 8px; }
+    .header.compact .kpi-grid { display: none; }
+    .compact-telemetry {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 8px;
+      padding: 6px 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-schema);
+      font-size: 11px;
+    }
+    .header.compact .compact-telemetry { display: flex; }
+    .ct-item { display: flex; align-items: center; gap: 4px; color: var(--text-secondary); }
+    .ct-item strong { color: var(--text); font-weight: 600; }
+    .ct-item strong.primary { color: var(--primary-bright); }
+    .ct-item strong.accent { color: var(--accent); }
+
+    .main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px 24px;
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .main.active { display: flex; }
+    .main.no-pad { padding: 0; overflow: hidden; position: relative; }
+
+    .panel-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-panel);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .sec-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .sec-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .sec-hint { font-size: 11px; color: var(--muted); }
+
+    .presets-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .preset-btn {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--r-control);
+      padding: 10px 12px;
+      min-height: 54px;
+      text-align: left;
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.14s ease, background 0.14s ease, opacity 0.14s ease;
+    }
+    .preset-btn:active { opacity: 0.85; }
+    .preset-btn.active { border-color: var(--primary-border); background: var(--primary-soft); }
+    .preset-name { font-size: 13px; font-weight: 700; }
+    .preset-desc { font-size: 11px; color: var(--text-secondary); margin-top: 3px; }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .form-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+    .field label { font-size: 11px; font-weight: 500; color: var(--text-secondary); }
+    .field input, .field select {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--r-control);
+      padding: 10px;
+      min-height: var(--touch-min);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 15px;
+      font-weight: 600;
+      width: 100%;
+      outline: none;
+      transition: border-color 0.14s ease;
+    }
+    .field select { font-family: var(--font-sans); font-size: 14px; }
+    .field input:focus, .field select:focus { border-color: var(--primary-bright); }
+
+    .toggle-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .shape-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .choice-btn {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--r-control);
+      padding: 10px;
+      min-height: var(--touch-min);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      cursor: pointer;
+      transition: border-color 0.14s ease, background 0.14s ease, opacity 0.14s ease;
+    }
+    .choice-btn:active { opacity: 0.85; }
+    .choice-btn.active {
+      border-color: var(--primary-border);
+      background: var(--primary-soft);
+      color: var(--primary-bright);
+    }
+    .choice-btn.accent-btn {
+      border-color: var(--accent-border);
+      background: var(--accent-soft);
+      color: var(--accent-bright);
+    }
+
+    .bcalc-btn-sm {
+      min-height: 36px;
+      padding: 0 12px;
+      font-size: 11px;
+    }
+
+    .bcalc-range {
+      width: 100%;
+      min-height: var(--touch-min);
+      accent-color: var(--primary-bright);
+      cursor: pointer;
+    }
+
+    .bcalc-alert-err {
+      padding: 10px 12px;
+      border-radius: var(--r-schema);
+      background: var(--err-soft);
+      border: 1px solid var(--err-border);
+      color: #FCA5A5;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.45;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .bcalc-alert-warn {
+      padding: 10px 12px;
+      border-radius: var(--r-schema);
+      background: var(--primary-soft);
+      border: 1px solid var(--primary-border);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.45;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root:not([data-theme="dark"]) .bcalc-alert-err {
+        color: #991B1B;
+      }
+    }
+
+    .stepper-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--r-control);
+      padding: 4px;
+      gap: 8px;
+    }
+    .step-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: var(--touch-min);
+      height: var(--touch-min);
+      border-radius: var(--r-schema);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .step-val { font-size: 17px; font-weight: 700; min-width: 32px; text-align: center; }
+
+    .scheme-wrap {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--r-schema);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    #canvas-2d { width: 100%; height: 165px; display: block; }
+    #canvas-deck-editor {
+      width: 100%;
+      height: 245px;
+      display: block;
+      touch-action: none;
+      cursor: grab;
+    }
+    .scheme-note {
+      font-size: 11px;
+      color: var(--text-secondary);
+      text-align: center;
+      margin-top: 8px;
+      line-height: 1.45;
+    }
+
+    .alt-build-card {
+      background: var(--bg);
+      border: 1px solid var(--accent-border);
+      border-radius: var(--r-control);
+      padding: 10px;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .alt-build-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: var(--r-schema);
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .alt-build-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .alt-build-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .alt-build-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .axis-legend {
+      font-size: 11px;
+      line-height: 1.45;
+      color: var(--text-secondary);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--r-schema);
+      padding: 8px 10px;
+    }
+    .axis-legend strong {
+      color: var(--primary-bright);
+    }
+
+    .block-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--r-control);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .block-card.enabled {
+      border-color: var(--border-strong);
+    }
+    .block-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .block-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .block-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+    .block-body {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    details.coords-spoiler {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-panel);
+      overflow: hidden;
+    }
+    details.coords-spoiler summary {
+      list-style: none;
+      padding: 14px;
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    details.coords-spoiler summary::-webkit-details-marker { display: none; }
+    .spoiler-body {
+      padding: 12px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .pts-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 210px;
+      overflow-y: auto;
+    }
+    .pt-row {
+      display: grid;
+      grid-template-columns: 32px 1fr 1fr var(--touch-min);
+      gap: 8px;
+      align-items: center;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    .pt-row input {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--r-control);
+      min-height: var(--touch-min);
+      padding: 6px 8px;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 16px;
+      text-align: center;
+      width: 100%;
+    }
+    .del-pt {
+      background: var(--err-soft);
+      border: 1px solid var(--err-border);
+      color: #F87171;
+      border-radius: var(--r-control);
+      width: var(--touch-min);
+      height: var(--touch-min);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      min-height: var(--touch-min);
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      gap: 10px;
+    }
+    .summary-row:last-child { border-bottom: none; padding-bottom: 2px; }
+    .row-label { display: flex; align-items: center; gap: 8px; color: var(--text); }
+    .row-label svg { color: var(--primary-bright); }
+    input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--primary-bright);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .sim-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--r-schema);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .sim-line { display: flex; justify-content: space-between; gap: 8px; }
+    .sim-line span:first-child { color: var(--text-secondary); }
+
+    .step-list { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--text-secondary); }
+    .step-item { padding: 8px 10px; border-radius: var(--r-schema); background: var(--bg); border: 1px solid var(--border); }
+    .step-item.active { border-color: var(--primary-border); color: var(--text); background: var(--primary-soft); }
+
+    .bottom-nav {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 6px 4px calc(8px + var(--safe-bottom));
+      flex-shrink: 0;
+      z-index: 30;
+    }
+    .bcalc-nav-btn {
+      appearance: none;
+      background: transparent;
+      border: 0;
+      width: 100%;
+      min-height: 46px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      border-radius: var(--r-control);
+    }
+    .bcalc-nav-btn svg { width: 20px; height: 20px; }
+    .bcalc-nav-btn.active {
+      color: var(--primary-bright);
+      background: var(--primary-soft);
+    }
+
+    #canvas-3d-wrap { width: 100%; height: 100%; background: var(--bg); }
+    .hud-3d-top {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      z-index: 10;
+      scrollbar-width: none;
+    }
+    .hud-3d-top::-webkit-scrollbar { display: none; }
+    .cam-btn {
+      background: var(--glass);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--float-shadow);
+      color: var(--text);
+      padding: 0 11px;
+      min-height: 40px;
+      border-radius: var(--r-control);
+      font-size: 11px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .cam-btn.active {
+      border-color: var(--primary-border);
+      background: var(--primary-soft);
+      color: var(--primary-bright);
+    }
+    .hud-3d-drawer {
+      position: absolute;
+      top: 58px;
+      left: 10px;
+      right: 10px;
+      max-height: calc(100% - 130px);
+      overflow-y: auto;
+      background: var(--glass);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--float-shadow);
+      border-radius: var(--r-panel);
+      padding: 12px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 15;
+    }
+    .hud-3d-drawer.open {
+      display: flex;
+    }
+    .hud-3d-bot {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      background: var(--glass);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--float-shadow);
+      border-radius: var(--r-control);
+      padding: 6px 10px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 10;
+    }
+    .hud-3d-bot label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: var(--touch-min);
+      padding: 0 4px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .hud-3d-bot input[type="checkbox"] { width: 16px; height: 16px; }
+
+    .author-link {
+      color: var(--primary-bright);
+      text-decoration: none;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: opacity 0.14s ease;
+    }
+    .author-link:active { opacity: 0.75; }
+    .author-footer-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-panel);
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+
+  <div class="header" id="main-header">
+    <div class="header-top">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        </div>
+        <div>
+          <div class="brand-title">Конфигуратор АКБ</div>
+          <div style="display:flex; align-items:center; gap:6px; margin-top:2px; min-width:0;">
+            <div class="brand-sub mono" id="hdr-sub" style="margin-top:0;">20S7P • 140 шт. • EVE 50PL</div>
+            <a href="https://t.me/codex484" target="_blank" rel="noopener" class="author-link mono" style="font-size:11px; flex-shrink:0;" onclick="return openAuthorTg(event)">• @codex484</a>
+          </div>
+        </div>
+      </div>
+      <div class="fit-pill ok" id="hdr-fit">
+        <span class="fit-dot"></span>
+        <span class="mono" id="hdr-fit-text">Влезает 140/140</span>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-box">
+        <div class="kpi-label">Напряжение</div>
+        <div class="kpi-val mono" id="kpi-v">72.0 В</div>
+        <div class="kpi-sub mono" id="kpi-v-sub">60.0–84.0 В</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">Ёмкость</div>
+        <div class="kpi-val accent mono" id="kpi-ah">35.0 А·ч</div>
+        <div class="kpi-sub mono" id="kpi-wh">2520 Вт·ч</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">Ток и мощность</div>
+        <div class="kpi-val primary mono" id="kpi-a">350 А</div>
+        <div class="kpi-sub mono" id="kpi-kw">25.2 кВт</div>
+      </div>
+    </div>
+
+    <div class="compact-telemetry mono">
+      <span class="ct-item">U: <strong id="ct-v">72.0 В</strong></span>
+      <span class="ct-item">C: <strong class="accent" id="ct-ah">35.0 А·ч</strong></span>
+      <span class="ct-item">I: <strong class="primary" id="ct-a">350 А</strong></span>
+      <span class="ct-item"><strong id="ct-dim">452×160 мм</strong></span>
+    </div>
+  </div>
+
+  <!-- РАЗДЕЛ 1: ЯЧЕЙКИ -->
+  <div id="sec-cells" class="main active">
+    <div class="panel-card">
+      <div class="sec-head">
+        <span class="sec-title">База ячеек (пресеты)</span>
+        <span class="sec-hint">Нажмите для выбора</span>
+      </div>
+      <div class="presets-grid">
+        <button type="button" class="preset-btn active" id="pre-eve50pl" onclick="selectPreset('eve50pl')">
+          <div class="preset-name">EVE 50PL</div>
+          <div class="preset-desc mono">21700 • 5000 мАч • 50/80A • 10мОм</div>
+        </button>
+        <button type="button" class="preset-btn" id="pre-eve40PL" onclick="selectPreset('eve40PL')">
+          <div class="preset-name">EVE 40PL</div>
+          <div class="preset-desc mono">21700 • 4000 мАч • 60/90A • 8мОм</div>
+        </button>
+        <button type="button" class="preset-btn" id="pre-p45b" onclick="selectPreset('p45b')">
+          <div class="preset-name">Molicel P45B</div>
+          <div class="preset-desc mono">21700 • 4500 мАч • 45/60A • 11мОм</div>
+        </button>
+        <button type="button" class="preset-btn" id="pre-50s" onclick="selectPreset('50s')">
+          <div class="preset-name">Samsung 50S</div>
+          <div class="preset-desc mono">21700 • 5000 мАч • 25/45A • 18мОм</div>
+        </button>
+        <button type="button" class="preset-btn" id="pre-vtc6" onclick="selectPreset('vtc6')">
+          <div class="preset-name">Sony VTC6</div>
+          <div class="preset-desc mono">18650 • 3000 мАч • 20/30A • 16мОм</div>
+        </button>
+        <button type="button" class="preset-btn" id="pre-lfp32700" onclick="selectPreset('lfp32700')">
+          <div class="preset-name">LiFePO4 32700</div>
+          <div class="preset-desc mono">32700 • 6000 мАч • 30/50A • 12мОм</div>
+        </button>
+      </div>
+    </div>
+
+    <div class="panel-card">
+      <div class="sec-title">Параметры ячейки и химии</div>
+      <div class="form-grid">
+        <div class="field">
+          <label>Типоразмер</label>
+          <select id="inp-size" onchange="onCellInput()">
+            <option value="21700">21700 (21.25×70 мм)</option>
+            <option value="18650">18650 (18.4×65 мм)</option>
+            <option value="32700">32700 (32.2×70 мм)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Химия элементов</label>
+          <select id="inp-chem" onchange="onCellInput()">
+            <option value="liion">Li-Ion (3.0–4.2 В)</option>
+            <option value="lifepo4">LiFePO4 (2.5–3.65 В)</option>
+            <option value="custom">Своё напряжение</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Ёмкость (мАч)</label>
+          <input type="number" id="inp-mah" value="5000" onchange="onCellInput()" />
+        </div>
+        <div class="field">
+          <label>DCIR 1 ячейки (мОм)</label>
+          <input type="number" id="inp-dcir" value="10" step="0.5" onchange="onCellInput()" />
+        </div>
+        <div class="field">
+          <label>Ток ном. I_nom (А)</label>
+          <input type="number" id="inp-amp-nom" value="50" onchange="onCellInput()" />
+        </div>
+        <div class="field">
+          <label>Ток пик. I_peak (А)</label>
+          <input type="number" id="inp-amp-peak" value="80" onchange="onCellInput()" />
+        </div>
+        <div class="field">
+          <label>Вес 1 ячейки (г)</label>
+          <input type="number" id="inp-weight" value="70" onchange="onCellInput()" />
+        </div>
+        <div class="field">
+          <label>Цена 1 банки (₽)</label>
+          <input type="number" id="inp-price" value="450" onchange="onCellInput()" />
+        </div>
+      </div>
+
+      <div id="custom-chem-box" class="form-grid-3" style="display:none;">
+        <div class="field">
+          <label>Мин (В)</label>
+          <input type="number" id="inp-vmin" value="3.0" step="0.05" onchange="onCellInput()" />
+        </div>
+        <div class="field">
+          <label>Ном (В)</label>
+          <input type="number" id="inp-vnom" value="3.6" step="0.05" onchange="onCellInput()" />
+        </div>
+        <div class="field">
+          <label>Макс (В)</label>
+          <input type="number" id="inp-vmax" value="4.2" step="0.05" onchange="onCellInput()" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- РАЗДЕЛ 2: СБОРКА S×P -->
+  <div id="sec-build" class="main">
+    <div class="panel-card">
+      <div class="sec-title">Конфигурация S × P (1..60 / 1..30)</div>
+      <div class="form-grid">
+        <div class="field">
+          <label>Последовательно (S)</label>
+          <div class="stepper-box">
+            <button type="button" class="step-btn" onclick="stepSP('s', -1)"><svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+            <span class="step-val mono" id="val-s">20</span>
+            <button type="button" class="step-btn" onclick="stepSP('s', 1)"><svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Параллельно (P)</label>
+          <div class="stepper-box">
+            <button type="button" class="step-btn" onclick="stepSP('p', -1)"><svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+            <span class="step-val mono" id="val-p">7</span>
+            <button type="button" class="step-btn" onclick="stepSP('p', 1)"><svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-card">
+      <div class="sec-title">Компоновка, этажность, шины и провода</div>
+      <div class="toggle-row">
+        <button type="button" class="choice-btn active" id="btn-pack-grid" onclick="setPackType('grid')">Сетка (grid)</button>
+        <button type="button" class="choice-btn" id="btn-pack-hex" onclick="setPackType('hex')">Соты (hex)</button>
+      </div>
+      <div class="toggle-row">
+        <button type="button" class="choice-btn active" id="btn-hold-yes" onclick="setHolders(true)">С холдерами</button>
+        <button type="button" class="choice-btn" id="btn-hold-no" onclick="setHolders(false)">Без холдеров</button>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label>Этажность</label>
+          <div class="toggle-row">
+            <button type="button" class="choice-btn active" id="btn-fl-1" onclick="setFloors(1)">1 этаж</button>
+            <button type="button" class="choice-btn" id="btn-fl-2" onclick="setFloors(2)">2 этажа</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Поворот</label>
+          <div class="toggle-row">
+            <button type="button" class="choice-btn active" id="btn-rot-0" onclick="setRot(false)">0°</button>
+            <button type="button" class="choice-btn" id="btn-rot-90" onclick="setRot(true)">90°</button>
+          </div>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label>Схема полярностей</label>
+          <select id="inp-pol-mode" onchange="updateAll()">
+            <option value="alt">Чередование (+ - + -)</option>
+            <option value="zigzag">Зигзаг (++ -- ++ --)</option>
+            <option value="meander">Змейка / меандр</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Тип шины / ленты</label>
+          <select id="inp-bus-mode" onchange="updateAll()">
+            <option value="auto">Авто по току (150 А)</option>
+            <option value="sandwich">Сэндвич Cu+Ni</option>
+            <option value="nickel">Никелевая лента 0.2</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label>Силовой провод (AWG)</label>
+          <select id="inp-awg-power" onchange="updateAll()">
+            <option value="22">AWG 22 (0.33 мм² • до 7 А)</option>
+            <option value="20">AWG 20 (0.52 мм² • до 11 А)</option>
+            <option value="18">AWG 18 (0.82 мм² • до 16 А)</option>
+            <option value="16">AWG 16 (1.31 мм² • до 22 А)</option>
+            <option value="14">AWG 14 (2.08 мм² • до 32 А)</option>
+            <option value="12">AWG 12 (3.31 мм² • до 45 А)</option>
+            <option value="10">AWG 10 (5.26 мм² • до 65 А)</option>
+            <option value="8" selected>AWG 8 (8.37 мм² • до 95 А)</option>
+            <option value="6">AWG 6 (13.3 мм² • до 135 А)</option>
+            <option value="4">AWG 4 (21.2 мм² • до 185 А)</option>
+            <option value="2">AWG 2 (33.6 мм² • до 250 А)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Балансировочный провод</label>
+          <select id="inp-awg-bal" onchange="updateAll()">
+            <option value="22" selected>AWG 22 (стандарт BMS)</option>
+            <option value="20">AWG 20 (усиленный)</option>
+            <option value="18">AWG 18 (длинный шлейф)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-card">
+      <div class="sec-head">
+        <span class="sec-title">Схема укладки и полярности</span>
+        <span class="sec-hint mono" id="scheme-dim" style="color:var(--accent)">452 × 160 × 75 мм</span>
+      </div>
+      <div class="scheme-wrap">
+        <canvas id="canvas-2d"></canvas>
+        <div class="scheme-note">Клик по ячейке меняет её полярность вручную (+ / −); красным подсвечен выход за контур</div>
+      </div>
+      <div class="toggle-row">
+        <button type="button" class="choice-btn" onclick="resetCustomPolarity()">Сброс полярностей</button>
+        <button type="button" class="choice-btn" id="btn-step-toggle" onclick="toggleBuildSteps()">Пошаговая сборка</button>
+      </div>
+      <div id="build-steps-panel" class="step-list" style="display:none;">
+        <div class="step-item active" id="bstep-0">1. Калибровка ячеек и проверка DCIR / ёмкости</div>
+        <div class="step-item" id="bstep-1">2. Установка в холдеры / компоновка (сетка или соты)</div>
+        <div class="step-item" id="bstep-2">3. Точечная сварка шин и балансировочных выводов B0..Bn</div>
+        <div class="step-item" id="bstep-3">4. Подключение BMS, силовых выводов и примерка в корпус</div>
+        <div class="toggle-row">
+          <button type="button" class="choice-btn" onclick="stepBuildPhase(-1)">◀ Назад</button>
+          <button type="button" class="choice-btn" onclick="stepBuildPhase(1)">Вперёд ▶</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- РАЗДЕЛ 3: ДЕКА / БОКС -->
+  <div id="sec-deck" class="main">
+    <div class="panel-card">
+      <div class="sec-head">
+        <span class="sec-title">Пресет корпуса Kugoo / KuKirin</span>
+        <span class="sec-hint">Автозаполнение L×W×H</span>
+      </div>
+      <div class="field">
+        <select id="inp-deck-preset" onchange="applyDeckPreset(this.value)">
+          <option value="custom">— Свой корпус (вручную) —</option>
+          <optgroup label="Серия Kugoo M4 / M5 / Max Speed">
+            <option value="m4_2019">Kugoo M4 / M4 Pro (2018–2019, узкая: 505×115×61 мм)</option>
+            <option value="m4_pro_2020">Kugoo M4 Pro 2020+ / M4 Pro Max (515×114×60 мм)</option>
+            <option value="max_speed_13">Kugoo Max Speed 13Ah (450×134×75 мм)</option>
+            <option value="max_speed_11">Kugoo Max Speed 11Ah (400×134×75 мм)</option>
+            <option value="m5_pro">Kugoo M5 / Kirin M5 Pro (440×142×74 мм)</option>
+          </optgroup>
+          <optgroup label="Полноприводные G-Booster / G1 / G2">
+            <option value="g_booster">Kugoo G-Booster (2 мотора: 450×150×72 мм)</option>
+            <option value="g1_zero10x">Kugoo Kirin G1 / Zero 10X (475×135×60 мм)</option>
+            <option value="g2_pro">KuKirin G2 Pro 2022–2024 (490×126×54 мм)</option>
+            <option value="g2_2025">KuKirin G2 2025 без упоров (450×150×75 мм)</option>
+            <option value="g2_max">KuKirin G2 Max 1000W (445×148×74 мм)</option>
+            <option value="g2_master">KuKirin G2 Master 2×1000W (470×148×74 мм)</option>
+          </optgroup>
+          <optgroup label="Серия KuKirin G3 / G4">
+            <option value="g3">KuKirin G3 1200W (405×140×72 мм)</option>
+            <option value="g3_pro_case">KuKirin G3 Pro — съёмный кейс (335×168×75 мм)</option>
+            <option value="g3_pro_full">KuKirin G3 Pro — вся дека (475×172×76 мм)</option>
+            <option value="g4">KuKirin G4 2000W (470×150×74 мм)</option>
+            <option value="g4_max_case">KuKirin G4 Max — съёмный кейс (375×178×80 мм)</option>
+            <option value="g4_max_full">KuKirin G4 Max — вся дека (540×195×85 мм)</option>
+          </optgroup>
+          <optgroup label="Компактные, тубусные и курьерские (S3 / HX / C1 / V1 / V3)">
+            <option value="s3">Kugoo S3 / S3 Pro канал (385×75×43 мм)</option>
+            <option value="hx_tube">Kugoo HX / X7 тубус в стойке (Ø47×380 мм)</option>
+            <option value="hx_pro_tube">Kugoo HX Pro / X8 тубус в стойке (Ø56×520 мм)</option>
+            <option value="c1">Kugoo C1 / C1 Pro (370×145×48 мм)</option>
+            <option value="v1">Kugoo V1 / V1 Pro рама (310×80×75 мм)</option>
+            <option value="v3_pro">Kugoo Kirin V3 Pro кейс (415×122×80 мм)</option>
+          </optgroup>
+        </select>
+      </div>
+      <div id="deck-preset-note" class="axis-legend" style="display:none;"></div>
+    </div>
+
+    <div class="panel-card">
+      <div class="sec-head">
+        <span class="sec-title">Форма отсека и корпуса</span>
+        <span class="sec-hint" id="deck-shape-name">Прямоугольник</span>
+      </div>
+      <div class="shape-grid">
+        <button type="button" class="choice-btn active" id="shp-rect" onclick="applyShape('rect')">Бокс</button>
+        <button type="button" class="choice-btn" id="shp-trap" onclick="applyShape('trap')">Трапеция</button>
+        <button type="button" class="choice-btn" id="shp-circle" onclick="applyShape('circle')">Круг / тубус</button>
+        <button type="button" class="choice-btn" id="shp-tri" onclick="applyShape('tri')">Треугольник рамы</button>
+        <button type="button" class="choice-btn" id="shp-notch" onclick="applyShape('notch')">Вырез спереди</button>
+        <button type="button" class="choice-btn" id="shp-lshape" onclick="applyShape('lshape')">Г-образная</button>
+      </div>
+
+      <div class="form-grid-3">
+        <div class="field">
+          <label>Длина L (мм)</label>
+          <input type="number" id="box-l" value="510" step="5" onchange="rebuildPresetShape()" />
+        </div>
+        <div class="field">
+          <label>Ширина W (мм)</label>
+          <input type="number" id="box-w" value="220" step="5" onchange="rebuildPresetShape()" />
+        </div>
+        <div class="field">
+          <label>Высота H (мм)</label>
+          <input type="number" id="box-h" value="80" step="5" onchange="updateAll()" />
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label>Проставка H (мм)</label>
+          <input type="number" id="inp-spacer" value="0" step="5" onchange="updateAll()" />
+        </div>
+        <div class="field">
+          <label>Автоподбор макс. P</label>
+          <button type="button" class="choice-btn accent-btn" onclick="autoFitMaxP()">Подобрать P</button>
+        </div>
+      </div>
+
+      <div id="shape-params" class="form-grid" style="display:none;">
+        <div class="field">
+          <label id="lbl-p1">Параметр 1</label>
+          <input type="number" id="inp-p1" value="140" step="5" onchange="rebuildPresetShape()" />
+        </div>
+        <div class="field">
+          <label id="lbl-p2">Параметр 2</label>
+          <input type="number" id="inp-p2" value="180" step="5" onchange="rebuildPresetShape()" />
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-card">
+      <div class="sec-head">
+        <span class="sec-title">Контур и примерка банок</span>
+        <span class="sec-hint mono" id="deck-fit-stat" style="color:var(--accent)">140 / 140 внутри</span>
+      </div>
+      <div class="scheme-wrap">
+        <canvas id="canvas-deck-editor"></canvas>
+        <div class="scheme-note">Тяните углы, жмите «+» на грани, двойной тап по углу (&gt;3 вершин) — удалить</div>
+      </div>
+
+      <label class="summary-row" style="padding: 4px 0; min-height: 36px;">
+        <span class="row-label">Автозаполнение контура при нехватке места</span>
+        <input type="checkbox" id="chk-autofill-poly" checked onchange="state.autoFillPoly=this.checked; updateAll();" />
+      </label>
+
+      <label class="summary-row" style="padding: 4px 0; min-height: 36px;">
+        <span class="row-label">Обходить блоки внутри деки при автоукладке</span>
+        <input type="checkbox" id="chk-avoid-blocks" checked onchange="state.avoidBlocks=this.checked; updateAll();" />
+      </label>
+
+      <div id="alt-builds-wrap" class="alt-build-card" style="display:none;">
+        <div class="sec-head">
+          <span class="sec-title" style="color:var(--accent-bright)">Подходящие сборки под этот отсек</span>
+          <span class="sec-hint mono" id="alt-builds-cap">макс. 0 шт.</span>
+        </div>
+        <div id="alt-builds-list" class="step-list"></div>
+      </div>
+
+      <div class="toggle-row">
+        <button type="button" class="choice-btn accent-btn" onclick="autoCenterBattery()">По центру</button>
+        <button type="button" class="choice-btn" onclick="setRot(!state.rot)">Повернуть 90°</button>
+      </div>
+
+      <div class="form-grid-3">
+        <div class="field">
+          <label>Сдвиг X (мм)</label>
+          <input type="number" id="bat-x" value="-35" step="5" onchange="state.batPos.x=+this.value; updateAll();" />
+        </div>
+        <div class="field">
+          <label>Сдвиг Y (мм)</label>
+          <input type="number" id="bat-y" value="0" step="5" onchange="state.batPos.y=+this.value; updateAll();" />
+        </div>
+        <div class="field">
+          <label>Шаг сетки</label>
+          <select id="snap-step">
+            <option value="5">5 мм</option>
+            <option value="1">1 мм</option>
+            <option value="10">10 мм</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <details class="coords-spoiler">
+      <summary>
+        <span class="sec-title">Точные координаты контура (X, Y)</span>
+        <span class="sec-hint">Развернуть</span>
+      </summary>
+      <div class="spoiler-body">
+        <button type="button" class="choice-btn" onclick="addMidPoint()">+ Добавить угол на длинной грани</button>
+        <div class="pts-list" id="pts-list"></div>
+      </div>
+    </details>
+
+    <div class="panel-card">
+      <div class="sec-head">
+        <span class="sec-title">Блоки: Контроллеры, BMS и DC-DC</span>
+        <span class="sec-hint">Размеры, поворот и X/Y/Z</span>
+      </div>
+      <div class="axis-legend">
+        <strong>Обозначение координат:</strong> <strong>X</strong> — длина (вдоль деки, ±мм от центра), <strong>Y</strong> — ширина (поперёк деки, ±мм), <strong>Z</strong> — высота (от дна деки вверх, мм).
+      </div>
+      <div id="blocks-editor-deck" class="step-list"></div>
+    </div>
+  </div>
+
+  <!-- РАЗДЕЛ 4: ИТОГИ + СИМУЛЯЦИЯ + СРАВНЕНИЕ -->
+  <div id="sec-summary" class="main">
+    <div class="panel-card">
+      <div class="sec-title">Спецификация, просадка и масса</div>
+      <div class="summary-row"><span style="color:var(--text-secondary)">Конфигурация:</span><strong class="mono" id="sum-sp">20S7P (140 шт.)</strong></div>
+      <div class="summary-row"><span style="color:var(--text-secondary)">Вписывание:</span><strong class="mono" id="sum-fit" style="color:var(--accent)">140 из 140 (Да)</strong></div>
+      <div class="summary-row"><span style="color:var(--text-secondary)">Напряжение ХХ:</span><strong class="mono" id="sum-v">60.0 / 72.0 / 84.0 В</strong></div>
+      <div class="summary-row"><span style="color:var(--text-secondary)">Просадка ном. / пик.:</span><strong class="mono" id="sum-sag" style="color:var(--primary-bright)">-2.6 В / -4.2 В</strong></div>
+      <div class="summary-row"><span style="color:var(--text-secondary)">U под нагрузкой (ном/пик):</span><strong class="mono" id="sum-uload">69.4 В / 67.8 В</strong></div>
+      <div class="summary-row"><span style="color:var(--text-secondary)">Токи ном. / пик.:</span><strong class="mono" id="sum-amp">350 А / 560 А</strong></div>
+      <div class="summary-row"><span style="color:var(--text-secondary)">Мин. ток BMS:</span><strong class="mono" id="sum-bms">от 440 А</strong></div>
+      <div class="summary-row"><span style="color:var(--text-secondary)">Шины:</span><strong class="mono" id="sum-bus">Сэндвич медь + никель (от 15–20 мм²)</strong></div>
+      <div class="summary-row"><span style="color:var(--text-secondary)">Выбранные провода:</span><strong class="mono" id="sum-wire-cur">AWG 8 / бал. AWG 22</strong></div>
+      <div class="summary-row"><span style="color:var(--text-secondary)">Рекомендуемый силовой AWG:</span><strong class="mono" id="sum-wire-rec" style="color:var(--accent-bright)">AWG 2 (33.6 мм²)</strong></div>
+      <div class="summary-row"><span style="color:var(--text-secondary)">Габариты блока АКБ:</span><strong class="mono" id="sum-dim">452 × 160 × 75 мм</strong></div>
+      <div class="summary-row"><span style="color:var(--text-secondary)">Общая высота с блоками:</span><strong class="mono" id="sum-total-h">94 мм</strong></div>
+      <div class="summary-row"><span style="color:var(--text-secondary)">Масса по компонентам:</span><strong class="mono" id="sum-weight">12.31 кг</strong></div>
+      <div class="summary-row"><span style="color:var(--text-secondary)">Стоимость ячеек:</span><strong class="mono" id="sum-cost">63 000 ₽</strong></div>
+
+      <div id="wire-rec-box" class="bcalc-alert-warn" style="display:none;"></div>
+      <div id="blocks-warn-box" class="bcalc-alert-err" style="display:none;"></div>
+      <div id="sag-warning-box" class="bcalc-alert-err" style="display:none;"></div>
+    </div>
+
+    <div class="panel-card">
+      <div class="sec-head">
+        <span class="sec-title">Нагрузочный тест и КПД</span>
+        <span class="sec-hint mono" id="sim-crate-lbl">1.0C</span>
+      </div>
+      <input type="range" class="bcalc-range" id="sim-load-pct" min="10" max="150" value="100" oninput="updateAll()" />
+      <div class="sim-box mono">
+        <div class="sim-line"><span>Ток теста:</span><strong id="sim-i">350.0 А</strong></div>
+        <div class="sim-line"><span>U под нагрузкой:</span><strong id="sim-u">69.4 В</strong></div>
+        <div class="sim-line"><span>Мощность / КПД:</span><strong id="sim-eff">24.3 кВт / 96.4%</strong></div>
+        <div class="sim-line"><span>Расчётное время (1.0×Ah):</span><strong id="sim-time">0.10 ч (6 мин)</strong></div>
+      </div>
+    </div>
+
+    <div class="panel-card">
+      <div class="sec-head">
+        <span class="sec-title">Сравнение конфигураций</span>
+        <button type="button" class="choice-btn bcalc-btn-sm" onclick="addSnapshotToCompare()">+ Зафиксировать</button>
+      </div>
+      <div id="compare-list" class="step-list">
+        <div class="step-item">Нажмите «+ Зафиксировать», чтобы сравнить варианты сборок</div>
+      </div>
+    </div>
+
+    <div class="panel-card" id="config-transfer">
+      <div class="sec-head"><span class="sec-title">Сохранение и перенос сборки</span></div>
+      <div class="toggle-row">
+        <button class="choice-btn" id="config-save">Экспорт (.json)</button>
+        <button class="choice-btn" id="config-load">Импорт (.json)</button>
+      </div>
+      <div class="toggle-row" style="margin-top:8px">
+        <button class="choice-btn" id="config-copy">Скопировать код</button>
+        <button class="choice-btn" id="config-paste">Вставить код</button>
+      </div>
+      <input hidden type="file" id="config-file" accept=".json,application/json" />
+      <div role="status" id="config-status"></div>
+    </div>
+
+    <div class="author-footer-bar">
+      <span>Нашли ошибку в расчётах или есть идея?</span>
+      <a href="https://t.me/codex484" target="_blank" rel="noopener" class="author-link mono" onclick="return openAuthorTg(event)">
+        <svg class="icon" style="width:15px; height:15px;" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span>@codex484</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- РАЗДЕЛ 5: 3D ВИД -->
+  <div id="sec-3d" class="main no-pad">
+    <div class="hud-3d-top">
+      <button type="button" class="cam-btn active" id="btn-3d-mode-visual" onclick="set3DStyleMode('visual')">3D визуализация</button>
+      <button type="button" class="cam-btn" id="btn-3d-mode-eng" onclick="set3DStyleMode('engineering')">3D инженерный вид</button>
+      <button type="button" class="cam-btn" id="btn-3d-blocks-toggle" onclick="toggle3DBlocksDrawer()">Блоки (X/Y/Z)</button>
+      <button type="button" class="cam-btn" onclick="setCam('iso')">Изометрия</button>
+      <button type="button" class="cam-btn" onclick="setCam('top')">Сверху</button>
+      <button type="button" class="cam-btn" onclick="setCam('side')">Сбоку</button>
+      <button type="button" class="cam-btn" onclick="setRot(!state.rot)">90°</button>
+    </div>
+
+    <div id="hud-3d-blocks-panel" class="hud-3d-drawer">
+      <div class="sec-head">
+        <span class="sec-title">Позиции, поворот и размеры в 3D</span>
+        <button type="button" class="choice-btn bcalc-btn-sm" onclick="toggle3DBlocksDrawer()">Закрыть</button>
+      </div>
+      <div class="axis-legend">
+        <strong>X</strong> — длина (вдоль деки) • <strong>Y</strong> — ширина (поперёк) • <strong>Z</strong> — высота (от дна вверх), всё в мм.
+      </div>
+      <div id="blocks-editor-3d" class="step-list"></div>
+    </div>
+
+    <div id="canvas-3d-wrap"></div>
+    <div class="hud-3d-bot">
+      <label><input type="checkbox" checked onchange="state.layers.box=this.checked; draw3D();" />Дека</label>
+      <label><input type="checkbox" checked onchange="state.layers.holders=this.checked; draw3D();" />Холдеры</label>
+      <label><input type="checkbox" checked onchange="state.layers.nickel=this.checked; draw3D();" />Шины</label>
+      <label><input type="checkbox" checked onchange="state.layers.wires=this.checked; draw3D();" />Провода</label>
+      <label><input type="checkbox" checked onchange="state.layers.elec=this.checked; draw3D();" />Блоки</label>
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <button type="button" class="bcalc-nav-btn active" onclick="switchSection('cells', this)">
+      <svg class="icon" viewBox="0 0 24 24"><rect x="7" y="6" width="10" height="15" rx="1.5"/><path d="M10 3h4v3h-4z"/></svg>
+      <span>Ячейки</span>
+    </button>
+    <button type="button" class="bcalc-nav-btn" onclick="switchSection('build', this)">
+      <svg class="icon" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg>
+      <span>Сборка S×P</span>
+    </button>
+    <button type="button" class="bcalc-nav-btn" onclick="switchSection('deck', this)">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+      <span>Дека / Бокс</span>
+    </button>
+    <button type="button" class="bcalc-nav-btn" onclick="switchSection('summary', this)">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+      <span>Итоги</span>
+    </button>
+    <button type="button" class="bcalc-nav-btn" onclick="switchSection('3d', this)">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M12 2l9 5v10l-9 5-9-5V7l9-5z"/><path d="M12 22V12M21 7l-9 5L3 7"/></svg>
+      <span>3D вид</span>
+    </button>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const tg = window.Telegram?.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
+    function haptic() { try { tg?.HapticFeedback?.impactOccurred('light'); } catch (e) {} }
+    window.openAuthorTg = function (e) {
+      haptic();
+      const url = 'https://t.me/codex484';
+      if (tg && typeof tg.openTelegramLink === 'function') {
+        if (e) e.preventDefault();
+        tg.openTelegramLink(url);
+        return false;
+      }
+      return true;
+    };
+
+    const PRESETS = {
+      eve50pl:  { name: "EVE 50PL",      size: "21700", chem: "liion",   mah: 5000, ampNom: 50, ampPeak: 80, dcir: 10, weight: 70,  price: 450 },
+      eve40PL:  { name: "EVE 40PL",      size: "21700", chem: "liion",   mah: 4000, ampNom: 60, ampPeak: 90, dcir: 8,  weight: 67,  price: 480 },
+      p45b:     { name: "Molicel P45B",  size: "21700", chem: "liion",   mah: 4500, ampNom: 45, ampPeak: 60, dcir: 11, weight: 70,  price: 520 },
+      "50s":    { name: "Samsung 50S",   size: "21700", chem: "liion",   mah: 5000, ampNom: 25, ampPeak: 45, dcir: 18, weight: 72,  price: 420 },
+      vtc6:     { name: "Sony VTC6",     size: "18650", chem: "liion",   mah: 3000, ampNom: 20, ampPeak: 30, dcir: 16, weight: 48,  price: 380 },
+      lfp32700: { name: "LiFePO4 32700", size: "32700", chem: "lifepo4", mah: 6000, ampNom: 30, ampPeak: 50, dcir: 12, weight: 145, price: 320 }
+    };
+
+    // База 12 контроллеров с конструктивными параметрами для 3D визуализации и инженерных расчётов
+    const CONTROLLER_PRESETS = {
+      fardriver_72680: {
+        id: 'fardriver_72680', family: 'fardriver',
+        name: 'Fardriver ND72680 (NS30/рад.)', spec: '72V 680A NS30 M6',
+        l: 189, w: 121, h: 65, bodyL: 177, bodyW: 106, finH: 22,
+        padL: 30, padW: 5, terminals: 'M6',
+        note: 'Ушки NS30 + рёбра 22 мм, клеммы М6'
+      },
+      fardriver_72450: {
+        id: 'fardriver_72450', family: 'fardriver',
+        name: 'Fardriver ND72450 (NS30 ребрист.)', spec: '72V 450A NS30 M6',
+        l: 189, w: 121, h: 63.5, bodyL: 177, bodyW: 106, finH: 19.5,
+        padL: 25, padW: 5, terminals: 'M6',
+        note: 'Ушки NS30 + радиатор, клеммы М6'
+      },
+      fardriver_72300: {
+        id: 'fardriver_72300', family: 'fardriver',
+        name: 'Fardriver ND72300 (18-FET)', spec: '72V 300A 18-FET M4',
+        l: 189, w: 121, h: 65, bodyL: 177, bodyW: 106, finH: 16,
+        padL: 25, padW: 5, terminals: 'M4',
+        note: 'Полноразмерный корпус + ушки, клеммы М4'
+      },
+      fardriver_72260: {
+        id: 'fardriver_72260', family: 'fardriver',
+        name: 'Fardriver ND72260 (S12 контур)', spec: '72V 260A S12 M4',
+        l: 179.9, w: 117.9, h: 65.2, bodyL: 174, bodyW: 102, finH: 14,
+        padL: 25, padW: 5, terminals: 'M4',
+        note: 'Внешний контур S12 + крышка клемм М4'
+      },
+      flipsky_75200_pro_v2: {
+        id: 'flipsky_75200_pro_v2', family: 'flipsky',
+        name: 'VESC Flipsky 75200 Pro V2', spec: '84V 200A Dual Heatsink',
+        l: 130, w: 68, h: 41,
+        padL: 30, padW: 0, terminals: 'wires',
+        note: 'Алюм. корпус с рёбрами + изгиб 8 AWG'
+      },
+      flipsky_75200_pro: {
+        id: 'flipsky_75200_pro', family: 'flipsky',
+        name: 'VESC Flipsky 75200 Pro', spec: '75V 200A Dual COMM',
+        l: 130, w: 67.7, h: 40.1,
+        padL: 30, padW: 0, terminals: 'wires',
+        note: 'Алюм. корпус + 8 AWG и два порта JST'
+      },
+      flipsky_75200: {
+        id: 'flipsky_75200', family: 'flipsky',
+        name: 'VESC Flipsky 75200', spec: '75V 200A Alu Case',
+        l: 130, w: 67.7, h: 40.1,
+        padL: 30, padW: 0, terminals: 'wires',
+        note: 'Алюм. корпус + провода 8 AWG'
+      },
+      flipsky_75100_pro_v2: {
+        id: 'flipsky_75100_pro_v2', family: 'flipsky',
+        name: 'VESC Flipsky 75100 Pro V2', spec: '75V 100A Alu PCB Pro',
+        l: 103, w: 58, h: 27.7,
+        padL: 25, padW: 0, terminals: 'wires',
+        note: 'Alu PCB + провода 10 AWG'
+      },
+      flipsky_75100: {
+        id: 'flipsky_75100', family: 'flipsky',
+        name: 'VESC Flipsky 75100 (V2 Alu)', spec: '75V 100A Alu PCB',
+        l: 103, w: 58, h: 24,
+        padL: 20, padW: 0, terminals: 'wires',
+        note: 'Alu PCB V2 + порты/USB'
+      },
+      ubox_85_240: {
+        id: 'ubox_85_240', family: 'ubox',
+        name: 'VESC Spintend Ubox 85/240', spec: '85V 240A Cap Top',
+        l: 122, w: 70, h: 34, hasCaps: true,
+        padL: 30, padW: 0, terminals: 'xt90',
+        note: 'Вкл. конденсаторы сверху + XT90 и пули'
+      },
+      ubox_85_150: {
+        id: 'ubox_85_150', family: 'ubox',
+        name: 'VESC Spintend Ubox 85/150 (с рад.)', spec: '85V 150A Alum + Rad',
+        l: 102, w: 57, h: 31, heatsinkH: 10,
+        padL: 25, padW: 0, terminals: 'xt90',
+        note: 'Корпус 21 мм + радиатор 10 мм + XT90'
+      },
+      ubox_100_100: {
+        id: 'ubox_100_100', family: 'ubox',
+        name: 'VESC Spintend Ubox 100/100 (с рад.)', spec: '100V 100A Lite + Rad',
+        l: 75, w: 58, h: 37, heatsinkH: 15,
+        padL: 20, padW: 0, terminals: 'xt90',
+        note: 'Lite 22 мм + радиатор 15 мм + XT90'
+      },
+      custom: {
+        id: 'custom', family: 'custom',
+        name: 'Свой контроллер (вручную)', spec: 'Custom Controller',
+        l: 180, w: 120, h: 60,
+        padL: 0, padW: 0, terminals: 'wires',
+        note: 'Ручной ввод L × W × H'
+      }
+    };
+
+    const AWG_LIST = [22, 20, 18, 16, 14, 12, 10, 8, 6, 4, 2];
+    const AWG_SPECS = {
+      22: { awg: 22, mm2: 0.33, odMm: 1.7,  maxContA: 7,   maxPeakA: 15,  rPerM: 52.9 },
+      20: { awg: 20, mm2: 0.52, odMm: 1.9,  maxContA: 11,  maxPeakA: 22,  rPerM: 33.3 },
+      18: { awg: 18, mm2: 0.82, odMm: 2.2,  maxContA: 16,  maxPeakA: 32,  rPerM: 21.0 },
+      16: { awg: 16, mm2: 1.31, odMm: 2.6,  maxContA: 22,  maxPeakA: 45,  rPerM: 13.2 },
+      14: { awg: 14, mm2: 2.08, odMm: 3.1,  maxContA: 32,  maxPeakA: 65,  rPerM: 8.29 },
+      12: { awg: 12, mm2: 3.31, odMm: 3.8,  maxContA: 45,  maxPeakA: 90,  rPerM: 5.21 },
+      10: { awg: 10, mm2: 5.26, odMm: 4.6,  maxContA: 65,  maxPeakA: 130, rPerM: 3.28 },
+      8:  { awg: 8,  mm2: 8.37, odMm: 5.8,  maxContA: 95,  maxPeakA: 190, rPerM: 2.06 },
+      6:  { awg: 6,  mm2: 13.3, odMm: 7.4,  maxContA: 135, maxPeakA: 270, rPerM: 1.30 },
+      4:  { awg: 4,  mm2: 21.2, odMm: 9.2,  maxContA: 185, maxPeakA: 380, rPerM: 0.815 },
+      2:  { awg: 2,  mm2: 33.6, odMm: 11.4, maxContA: 250, maxPeakA: 520, rPerM: 0.513 }
+    };
+
+    const DIMS = {
+      "21700": { d: 21.25, h: 70.0, weightG: 70 },
+      "18650": { d: 18.4,  h: 65.0, weightG: 48 },
+      "32700": { d: 32.2,  h: 70.0, weightG: 145 }
+    };
+
+    const CHEM = {
+      liion:   { min: 3.0, nom: 3.6, max: 4.2 },
+      lifepo4: { min: 2.5, nom: 3.2, max: 3.65 }
+    };
+
+    const SHAPE_META = {
+      rect:   { title: "Прямоугольник", params: false },
+      trap:   { title: "Трапеция", params: true, l1: "Ширина спереди (мм)", v1: 140, l2: "Длина сужения (мм)", v2: 180 },
+      circle: { title: "Круг / тубус", params: true, l1: "Диаметр (мм)", v1: 220, l2: "Сегментов", v2: 24 },
+      tri:    { title: "Треугольник рамы", params: true, l1: "Основание (мм)", v1: 420, l2: "Высота (мм)", v2: 240 },
+      notch:  { title: "Вырез спереди", params: true, l1: "Ширина выреза (мм)", v1: 80, l2: "Глубина выреза (мм)", v2: 65 },
+      lshape: { title: "Г-образная дека", params: true, l1: "Узкая ширина (мм)", v1: 130, l2: "Длина узкой части (мм)", v2: 200 }
+    };
+
+    const DECK_PRESETS = {
+      m4_2019: {
+        name: "Kugoo M4 / M4 Pro (2018–2019)",
+        shape: "rect", l: 505, w: 115, h: 61,
+        ctrls: 1, ctrlPreset: "flipsky_75100",
+        note: "Прямоугольный тоннель (чистое окно АКБ ~410×115×61 мм). Без проставки 18650 и 21700 ложатся только горизонтально (макс. 13S8P 18650 лёжа или 13S4P 21700)."
+      },
+      m4_pro_2020: {
+        name: "Kugoo M4 Pro 2020+ / M4 Pro Max",
+        shape: "rect", l: 515, w: 114, h: 60,
+        ctrls: 1, ctrlPreset: "flipsky_75100",
+        note: "Наружная дека шире за счёт LED-накладок, но внутренний канал остался 114 мм (под АКБ 420×114×60 мм). Штатно стоит 13S4P 21700."
+      },
+      max_speed_13: {
+        name: "Kugoo Max Speed 13Ah",
+        shape: "rect", l: 450, w: 134, h: 75,
+        ctrls: 1, ctrlPreset: "flipsky_75100",
+        note: "Глубокий короб 450×134×75 мм (под АКБ ~345×134×75 мм). Влезает 13S8P 18650 вертикально (27–29Ah) или 13S6P 21700 впритык."
+      },
+      max_speed_11: {
+        name: "Kugoo Max Speed 11Ah",
+        shape: "rect", l: 400, w: 134, h: 75,
+        ctrls: 1, ctrlPreset: "flipsky_75100",
+        note: "Укороченная версия (-60 мм по длине). Высота 75 мм позволяет ставить 18650 вертикально."
+      },
+      m5_pro: {
+        name: "Kugoo M5 / Kirin M5 Pro",
+        shape: "rect", l: 440, w: 142, h: 74,
+        ctrls: 1, ctrlPreset: "flipsky_75200",
+        note: "Боковой обвес съедает >110 мм от наружной ширины. Под АКБ ~330×142×74 мм (макс. 13S8P–9P 18650 вертикально, до 31.5Ah)."
+      },
+      g_booster: {
+        name: "Kugoo G-Booster (2 мотора)",
+        shape: "rect", l: 450, w: 150, h: 72,
+        ctrls: 2, ctrlPreset: "flipsky_75100_pro_v2",
+        note: "Полые крылья (260 мм) не входят в отсек. Два контроллера и гидролинии съедают 110–140 мм длины; под АКБ 300–340×150×72 мм (13S9P 18650)."
+      },
+      g1_zero10x: {
+        name: "Kugoo Kirin G1 / Zero 10X",
+        shape: "rect", l: 475, w: 135, h: 60,
+        ctrls: 2, ctrlPreset: "flipsky_75100_pro_v2",
+        note: "Низкий профиль 60 мм (под АКБ ~360×135×60 мм между 2 контроллерами). Без проставки только горизонтальная укладка (14S7P–16S7P 18650); для 21700 стоя нужна проставка +12–20 мм."
+      },
+      g2_pro: {
+        name: "KuKirin G2 Pro (2022–2024)",
+        shape: "rect", l: 490, w: 126, h: 54,
+        ctrls: 1, ctrlPreset: "flipsky_75100",
+        note: "Низкий канал 54 мм (под АКБ 400×126×54 мм) — вертикальные банки не встают, максимум 13S6P–7P 18650 в 3 слоя лёжа."
+      },
+      g2_2025: {
+        name: "KuKirin G2 2025 (без упоров)",
+        shape: "rect", l: 450, w: 150, h: 75,
+        ctrls: 1, ctrlPreset: "flipsky_75100",
+        note: "После срезки приварных ограничителей открывается глубокий отсек 350×150×75 мм под вертикальную АКБ до 52V ~30Ah."
+      },
+      g2_max: {
+        name: "KuKirin G2 Max (1000W)",
+        shape: "rect", l: 445, w: 148, h: 74,
+        ctrls: 1, ctrlPreset: "flipsky_75200",
+        note: "Глубокий отсек под 1 контроллер (под АКБ ~330×148×74 мм). Влезает 13S9P 18650 (48V 31.5Ah) или 14S8P 18650 (52V 28Ah)."
+      },
+      g2_master: {
+        name: "KuKirin G2 Master (2×1000W)",
+        shape: "rect", l: 470, w: 148, h: 74,
+        ctrls: 2, ctrlPreset: "flipsky_75100_pro_v2",
+        note: "Два контроллера и жгуты плотно занимают торец; под АКБ остаётся ~310–330×148×74 мм (14S8P или 16S7P 18650)."
+      },
+      g3: {
+        name: "KuKirin G3 (1200W)",
+        shape: "rect", l: 405, w: 140, h: 72,
+        ctrls: 1, ctrlPreset: "flipsky_75200",
+        note: "Цельная рама со скруглением к гусю; чистое место под АКБ ~290–310×135×72 мм (перепаковка 14S7P 18650 до 24.5Ah)."
+      },
+      g3_pro_case: {
+        name: "KuKirin G3 Pro — съёмный кейс",
+        shape: "rect", l: 335, w: 168, h: 75,
+        ctrls: 0,
+        note: "Чистое пространство внутри штатного быстросъёмного кейса (контроллеры в отдельном отсеке). Макс. 14S9P 18650 (31.5Ah)."
+      },
+      g3_pro_full: {
+        name: "KuKirin G3 Pro — вся дека",
+        shape: "rect", l: 475, w: 172, h: 76,
+        ctrls: 2, ctrlPreset: "flipsky_75200",
+        note: "Полная внутренняя полость деки вместе с секцией под два контроллера 2×1200W."
+      },
+      g4: {
+        name: "KuKirin G4 (2000W)",
+        shape: "rect", l: 470, w: 150, h: 74,
+        ctrls: 1, ctrlPreset: "flipsky_75200_pro_v2",
+        note: "Прямоугольный короб с крупным контроллером 2000W (под АКБ ~340×150×74 мм). Влезает 16S8P 18650 (60V 28Ah) или 20S6P 18650 (72V)."
+      },
+      g4_max_case: {
+        name: "KuKirin G4 Max — съёмный кейс",
+        shape: "rect", l: 375, w: 178, h: 80,
+        ctrls: 0,
+        note: "Внутренний объём съёмного пенала (2 контроллера вынесены в отдельную секцию). Влезает 16S11P 18650 или 16S7P 21700."
+      },
+      g4_max_full: {
+        name: "KuKirin G4 Max — вся дека",
+        shape: "rect", l: 540, w: 195, h: 85,
+        ctrls: 2, ctrlPreset: "flipsky_75200_pro_v2",
+        note: "Полный внутренний объём деки без съёмного пенала (до 16S8P 21700 40Ah или 20S6P–7P 21700)."
+      },
+      s3: {
+        name: "Kugoo S3 / S3 Pro (тоннель деки)",
+        shape: "rect", l: 385, w: 75, h: 43,
+        ctrls: 0,
+        note: "Центральный канал между рёбрами жёсткости (контроллер в рулевой стойке). Влезает 10S3P (36V) или 13S3P 18650 (48V 10.5Ah) в 2 слоя лёжа."
+      },
+      hx_tube: {
+        name: "Kugoo HX / X7 (тубус в стойке)",
+        shape: "circle", l: 47, w: 47, h: 380, p1: 47, p2: 24,
+        ctrls: 0,
+        note: "Внутренний диаметр съёмного картриджа Ø47 мм × 380 мм (высота в 3D = длина тубуса). Помещается ровно 4 банки 18650 в сечении (10S2P = 5 этажей)."
+      },
+      hx_pro_tube: {
+        name: "Kugoo HX Pro / X8 (тубус в стойке)",
+        shape: "circle", l: 56, w: 56, h: 520, p1: 56, p2: 24,
+        ctrls: 0,
+        note: "Увеличенный тубус в рулевой колонке (~Ø56×520 мм под 40 банок 18650 в схеме 10S4P, до 14Ah)."
+      },
+      c1: {
+        name: "Kugoo C1 / C1 Pro",
+        shape: "rect", l: 370, w: 145, h: 48,
+        ctrls: 1, ctrlPreset: "flipsky_75100",
+        note: "Плоская дека (под АКБ ~270×145×48 мм). Без проставки потолок 13S4P–5P 18650; с проставкой +25 мм встаёт 13S8P–9P стоя."
+      },
+      v1: {
+        name: "Kugoo V1 / V1 Pro (отсек рамы)",
+        shape: "rect", l: 310, w: 80, h: 75,
+        ctrls: 1, ctrlPreset: "flipsky_75100",
+        note: "Тесный отсек в нижней трубе рамы (под АКБ ~215×80×75 мм, макс. 13S3P–4P 18650 без холдеров)."
+      },
+      v3_pro: {
+        name: "Kugoo Kirin V3 Pro («Колхозник» кейс)",
+        shape: "rect", l: 415, w: 122, h: 80,
+        ctrls: 0,
+        note: "Внутренний объём съёмного кейса рамы (контроллер вынесен в отдельный бокс). Свободно входит 16S8P 18650 (28Ah) или 16S6P 21700 (30Ah)."
+      }
+    };
+
+    window.state = {
+      presetName: "EVE 50PL",
+      s: 20,
+      p: 7,
+      holders: true,
+      packType: "grid",
+      rot: false,
+      floors: 1,
+      autoFillPoly: true,
+      avoidBlocks: true,
+      view3DStyle: "visual", // "visual" (3D визуализация с деталями/наклейками/разъёмами) | "engineering" (простые габаритные боксы)
+      stepPhase: 0,
+      customPol: {},
+      snapshots: [],
+      batPos: { x: -35, y: 0 },
+      shapeType: "rect",
+      poly: [
+        { x: -255, y: -110 },
+        { x:  255, y: -110 },
+        { x:  255, y:  110 },
+        { x: -255, y:  110 }
+      ],
+      layers: { box: true, holders: true, nickel: true, wires: true, elec: true },
+      blocks: {
+        ctrl1: {
+          id: "ctrl1",
+          short: "К1",
+          title: "Контроллер 1",
+          isController: true,
+          enabled: true,
+          preset: "fardriver_72680",
+          useWirePad: true,
+          rotDeg: 180, // 0, 90, 180, 270 (180° — клеммы смотрят влево в сторону АКБ)
+          l: 189, w: 121, h: 65,
+          padL: 30, padW: 5,
+          x: 155, y: 0, z: 0,
+          color: 0x475569,
+          cssColor: "#64748B"
+        },
+        ctrl2: {
+          id: "ctrl2",
+          short: "К2",
+          title: "Контроллер 2",
+          isController: true,
+          enabled: false,
+          preset: "flipsky_75200_pro_v2",
+          useWirePad: true,
+          rotDeg: 180,
+          l: 130, w: 68, h: 41,
+          padL: 30, padW: 0,
+          x: 155, y: 65, z: 0,
+          color: 0x3B82F6,
+          cssColor: "#3B82F6"
+        },
+        bms: {
+          id: "bms",
+          short: "BMS",
+          title: "BMS плата",
+          isController: false,
+          enabled: true,
+          preset: "custom",
+          useWirePad: false,
+          rotDeg: 0,
+          l: 140, w: 80, h: 18,
+          padL: 0, padW: 0,
+          x: -35, y: 0, z: 74,
+          color: 0xD97706,
+          cssColor: "#F59E0B"
+        },
+        dcdc: {
+          id: "dcdc",
+          short: "DC",
+          title: "DC-DC 12V",
+          isController: false,
+          enabled: true,
+          preset: "custom",
+          useWirePad: false,
+          rotDeg: 180,
+          l: 75, w: 45, h: 25,
+          padL: 0, padW: 0,
+          x: 160, y: -82, z: 0,
+          color: 0x8B5CF6,
+          cssColor: "#A78BFA"
+        }
+      }
+    };
+
+    function getBlockFootprint(blk) {
+      const deg = ((Number(blk.rotDeg) || 0) % 360 + 360) % 360;
+      const isSwapped = (deg === 90 || deg === 270);
+      const baseL = isSwapped ? blk.w : blk.l;
+      const baseW = isSwapped ? blk.l : blk.w;
+
+      // Припуск проводов в локальной системе контроллера направлен в +X (силовые) и -X (сигналы)
+      const clearPower = (blk.isController && blk.useWirePad) ? (blk.padL || 28) : 0;
+      const clearSignal = (blk.isController && blk.useWirePad) ? Math.round((blk.padL || 28) * 0.5) : 0;
+      const sidePad = (blk.isController && blk.useWirePad) ? (blk.padW || 0) : 0;
+
+      let minX = blk.x - baseL / 2;
+      let maxX = blk.x + baseL / 2;
+      let minY = blk.y - baseW / 2;
+      let maxY = blk.y + baseW / 2;
+
+      if (deg === 0) {
+        maxX += clearPower;
+        minX -= clearSignal;
+        minY -= sidePad / 2;
+        maxY += sidePad / 2;
+      } else if (deg === 180) {
+        minX -= clearPower;
+        maxX += clearSignal;
+        minY -= sidePad / 2;
+        maxY += sidePad / 2;
+      } else if (deg === 90) {
+        // В Three.js rotation.y = +90° поворачивает локальную ось +X в сторону -Z (в координатах деки это -Y)
+        minY -= clearPower;
+        maxY += clearSignal;
+        minX -= sidePad / 2;
+        maxX += sidePad / 2;
+      } else if (deg === 270) {
+        maxY += clearPower;
+        minY -= clearSignal;
+        minX -= sidePad / 2;
+        maxX += sidePad / 2;
+      }
+
+      const totalL = maxX - minX;
+      const totalW = maxY - minY;
+      const extraL = totalL - baseL;
+      const extraW = totalW - baseW;
+
+      return {
+        deg, isSwapped, baseL, baseW, extraL, extraW, totalL, totalW,
+        cx: (minX + maxX) / 2,
+        cy: (minY + maxY) / 2,
+        minX, maxX, minY, maxY,
+        zMin: blk.z,
+        zMax: blk.z + blk.h
+      };
+    }
+
+    function circleIntersectsRect(cx, cy, r, rect) {
+      const closestX = Math.max(rect.minX, Math.min(cx, rect.maxX));
+      const closestY = Math.max(rect.minY, Math.min(cy, rect.maxY));
+      const dx = cx - closestX;
+      const dy = cy - closestY;
+      return (dx * dx + dy * dy) < (r * r - 0.1);
+    }
+
+    function rectsOverlap2D(a, b) {
+      return a.minX < b.maxX - 0.5 && a.maxX > b.minX + 0.5 &&
+             a.minY < b.maxY - 0.5 && a.maxY > b.minY + 0.5;
+    }
+
+    function rangesOverlap1D(a0, a1, b0, b1) {
+      return a0 < b1 - 0.5 && a1 > b0 + 0.5;
+    }
+
+    function pointInPoly(px, py, poly) {
+      let inside = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const xi = poly[i].x, yi = poly[i].y;
+        const xj = poly[j].x, yj = poly[j].y;
+        const intersect = ((yi > py) !== (yj > py)) && (px < (xj - xi) * (py - yi) / ((yj - yi) || 1e-9) + xi);
+        if (intersect) inside = !inside;
+      }
+      return inside;
+    }
+
+    function distToSegment(px, py, x1, y1, x2, y2) {
+      const dx = x2 - x1, dy = y2 - y1;
+      const len2 = dx * dx + dy * dy;
+      let t = len2 === 0 ? 0 : ((px - x1) * dx + (py - y1) * dy) / len2;
+      t = Math.max(0, Math.min(1, t));
+      return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+    }
+
+    function circleInsidePoly(cx, cy, r, poly) {
+      if (!Array.isArray(poly) || poly.length < 3) return false;
+      if (!pointInPoly(cx, cy, poly)) return false;
+      for (let i = 0; i < poly.length; i++) {
+        const a = poly[i];
+        const b = poly[(i + 1) % poly.length];
+        if (distToSegment(cx, cy, a.x, a.y, b.x, b.y) < r - 0.15) return false;
+      }
+      return true;
+    }
+
+    function getPolyBounds(poly) {
+      if (!Array.isArray(poly) || poly.length === 0) {
+        return { minX: -100, maxX: 100, minY: -50, maxY: 50, l: 200, w: 100 };
+      }
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (const pt of poly) {
+        if (pt.x < minX) minX = pt.x;
+        if (pt.x > maxX) maxX = pt.x;
+        if (pt.y < minY) minY = pt.y;
+        if (pt.y > maxY) maxY = pt.y;
+      }
+      return { minX, maxX, minY, maxY, l: Math.round(maxX - minX), w: Math.round(maxY - minY) };
+    }
+
+    function getPolarity(c, r, mode) {
+      const key = `${c}_${r}`;
+      if (state.customPol[key]) return state.customPol[key];
+      if (mode === "zigzag") {
+        return (Math.floor(c / 2) + r) % 2 === 0 ? "+" : "-";
+      }
+      if (mode === "meander") {
+        const idx = r % 2 === 0 ? c : (1000 - c);
+        return idx % 2 === 0 ? "+" : "-";
+      }
+      return (c + r) % 2 === 0 ? "+" : "-";
+    }
+
+    function scanMaxPolyCells(poly, stepX, stepY, packType, cellCheckR, obstacleRects, anchorPos) {
+      const b = getPolyBounds(poly);
+      const phases = [{ ox: anchorPos.x % stepX, oy: anchorPos.y % stepY }];
+      const steps = 5;
+      for (let ix = 0; ix < steps; ix++) {
+        for (let iy = 0; iy < steps; iy++) {
+          phases.push({ ox: (ix / steps) * stepX, oy: (iy / steps) * stepY });
+        }
+      }
+
+      let bestSpots = [];
+      for (const ph of phases) {
+        const spots = [];
+        const startR = Math.floor((b.minY - stepY) / stepY);
+        const endR = Math.ceil((b.maxY + stepY) / stepY);
+        const startC = Math.floor((b.minX - stepX) / stepX);
+        const endC = Math.ceil((b.maxX + stepX) / stepX);
+
+        for (let rIdx = startR; rIdx <= endR; rIdx++) {
+          const cy = ph.oy + rIdx * stepY;
+          const rowShift = (packType === "hex" && Math.abs(rIdx) % 2 === 1) ? 0.5 * stepX : 0;
+          for (let cIdx = startC; cIdx <= endC; cIdx++) {
+            const cx = ph.ox + cIdx * stepX + rowShift;
+            if (!circleInsidePoly(cx, cy, cellCheckR, poly)) continue;
+            let hitObs = false;
+            for (const obs of obstacleRects) {
+              if (circleIntersectsRect(cx, cy, cellCheckR, obs)) {
+                hitObs = true;
+                break;
+              }
+            }
+            if (!hitObs) {
+              spots.push({ cx, cy, cIdx, rIdx });
+            }
+          }
+        }
+        if (spots.length > bestSpots.length) {
+          bestSpots = spots;
+        }
+      }
+      return bestSpots;
+    }
+
+    function recommendPowerAwg(iNom, iPeak) {
+      for (const awg of AWG_LIST) {
+        const spec = AWG_SPECS[awg];
+        if (spec.maxContA >= iNom && spec.maxPeakA >= iPeak * 0.8) {
+          return { awg, spec, parallelNote: null };
+        }
+      }
+      const top = AWG_SPECS[2];
+      const parallelNote = iNom > 360 ? "AWG 2 или спарка 2×AWG 4" : "AWG 2 или спарка 2×AWG 6";
+      return { awg: 2, spec: top, parallelNote };
+    }
+
+    function getCalc() {
+      const size = document.getElementById('inp-size').value || "21700";
+      const chemKey = document.getElementById('inp-chem').value || "liion";
+      const mah = Math.max(1, +document.getElementById('inp-mah').value || 5000);
+      const dcir = Math.max(0, +document.getElementById('inp-dcir').value || 10);
+      const ampNomCell = Math.max(0.1, +document.getElementById('inp-amp-nom').value || 50);
+      const ampPeakCell = Math.max(ampNomCell, +document.getElementById('inp-amp-peak').value || 80);
+      const weightG = Math.max(1, +document.getElementById('inp-weight').value || 70);
+      const priceRub = Math.max(0, +document.getElementById('inp-price').value || 450);
+
+      const boxL = Math.max(10, +document.getElementById('box-l').value || 510);
+      const boxW = Math.max(10, +document.getElementById('box-w').value || 220);
+      const boxH = Math.max(10, +document.getElementById('box-h').value || 80);
+      const spacerH = Math.max(0, +document.getElementById('inp-spacer').value || 0);
+      const polMode = document.getElementById('inp-pol-mode').value || "alt";
+      const busMode = document.getElementById('inp-bus-mode').value || "auto";
+      const powerAwg = +(document.getElementById('inp-awg-power')?.value || 8);
+      const balAwg = +(document.getElementById('inp-awg-bal')?.value || 22);
+
+      const s = Math.max(1, Math.min(60, Number(state.s) || 20));
+      const p = Math.max(1, Math.min(30, Number(state.p) || 7));
+      const floors = state.floors === 2 ? 2 : 1;
+      const holders = !!state.holders;
+      const packType = state.packType === "hex" ? "hex" : "grid";
+
+      const dim = DIMS[size] || DIMS["21700"];
+      const dBase = dim.d;
+      const hBase = dim.h;
+
+      const stepX = dBase + (holders ? 1.2 : 0.2);
+      const stepY = packType === "grid" ? stepX : stepX * 0.8660254;
+      const pad = holders ? 1.5 : 0.8;
+
+      const sFloor = floors === 2 ? Math.ceil(s / 2) : s;
+      const cols = state.rot ? p : sFloor;
+      const rows = state.rot ? sFloor : p;
+
+      const layerGap = 3.0;
+      const capH = holders ? 4.5 : 3.0;
+      const cellsTopZ = 2 + floors * hBase + (floors - 1) * layerGap;
+      const batH = Math.round(floors * hBase + (floors - 1) * layerGap + capH);
+
+      const lEff = Math.max(0, boxL - 3.0);
+      const wEff = Math.max(0, boxW - 3.0);
+      const hEff = Math.max(0, boxH + spacerH - 3.0);
+
+      const activeBlocks = Object.values(state.blocks).filter(b => b.enabled);
+      const obstacleRects = [];
+      if (state.avoidBlocks) {
+        for (const blk of activeBlocks) {
+          const fp = getBlockFootprint(blk);
+          if (rangesOverlap1D(fp.zMin, fp.zMax, 2, cellsTopZ)) {
+            obstacleRects.push(fp);
+          }
+        }
+      }
+
+      const startX = -((cols - 1) * stepX) / 2;
+      const startY = -((rows - 1) * stepY) / 2;
+      const cellCheckR = (dBase + (holders ? 1.2 : 0.2)) / 2;
+
+      const rigidCells = [];
+      let rigidFitCount = 0;
+
+      for (let c = 0; c < cols; c++) {
+        for (let r = 0; r < rows; r++) {
+          const rowShift = (packType === "hex" && r % 2 === 1) ? 0.5 * stepX : 0;
+          const cx = state.batPos.x + startX + c * stepX + rowShift;
+          const cy = state.batPos.y + startY + r * stepY;
+          let ok = circleInsidePoly(cx, cy, cellCheckR, state.poly);
+          if (ok && obstacleRects.length > 0) {
+            for (const obs of obstacleRects) {
+              if (circleIntersectsRect(cx, cy, cellCheckR, obs)) {
+                ok = false;
+                break;
+              }
+            }
+          }
+          const pol = getPolarity(c, r, polMode);
+          rigidCells.push({ c, r, cx, cy, ok, pol });
+          if (ok) rigidFitCount++;
+        }
+      }
+
+      const total = s * p;
+      const maxSpotsPerFloor = scanMaxPolyCells(state.poly, stepX, stepY, packType, cellCheckR, obstacleRects, state.batPos);
+      const maxPolyCapacity = maxSpotsPerFloor.length * floors;
+
+      let cells = rigidCells;
+      let fitCount = rigidFitCount;
+      let isAutoFilled = false;
+
+      if (state.autoFillPoly && rigidFitCount < cols * rows) {
+        isAutoFilled = true;
+        const sortedSpots = [...maxSpotsPerFloor].sort((a, b) => {
+          const da = Math.hypot(a.cx - state.batPos.x, a.cy - state.batPos.y);
+          const db = Math.hypot(b.cx - state.batPos.x, b.cy - state.batPos.y);
+          return da - db;
+        });
+        const limitPerFloor = Math.ceil(total / floors);
+        const chosen = sortedSpots.slice(0, limitPerFloor);
+        const minC = chosen.reduce((acc, v) => Math.min(acc, v.cIdx), 0);
+        const minR = chosen.reduce((acc, v) => Math.min(acc, v.rIdx), 0);
+
+        cells = chosen.map((sp) => {
+          const cNorm = sp.cIdx - minC;
+          const rNorm = sp.rIdx - minR;
+          return {
+            c: cNorm,
+            r: rNorm,
+            cx: sp.cx,
+            cy: sp.cy,
+            ok: true,
+            pol: getPolarity(cNorm, rNorm, polMode)
+          };
+        });
+        fitCount = cells.length;
+      }
+
+      let batL = Math.round((cols - 1) * stepX + dBase + (packType === "hex" && rows > 1 ? 0.5 * stepX : 0) + 2 * pad);
+      let batW = Math.round((rows - 1) * stepY + dBase + 2 * pad);
+      if (isAutoFilled && cells.length > 0) {
+        let minCx = Infinity, maxCx = -Infinity, minCy = Infinity, maxCy = -Infinity;
+        for (const cl of cells) {
+          if (cl.cx < minCx) minCx = cl.cx;
+          if (cl.cx > maxCx) maxCx = cl.cx;
+          if (cl.cy < minCy) minCy = cl.cy;
+          if (cl.cy > maxCy) maxCy = cl.cy;
+        }
+        batL = Math.round((maxCx - minCx) + dBase + 2 * pad);
+        batW = Math.round((maxCy - minCy) + dBase + 2 * pad);
+      }
+
+      const blockIssues = [];
+      let maxAssemblyH = batH;
+
+      for (let i = 0; i < activeBlocks.length; i++) {
+        const blk = activeBlocks[i];
+        const fp = getBlockFootprint(blk);
+        if (fp.zMax > maxAssemblyH) maxAssemblyH = Math.round(fp.zMax);
+
+        if (fp.zMin < 0 || fp.zMax > hEff) {
+          blockIssues.push(`${blk.title}: высота Z=${Math.round(fp.zMax)} мм превышает отсек (${Math.round(hEff)} мм).`);
+        }
+
+        const corners = [
+          { x: fp.minX, y: fp.minY },
+          { x: fp.maxX, y: fp.minY },
+          { x: fp.maxX, y: fp.maxY },
+          { x: fp.minX, y: fp.maxY }
+        ];
+        const outOfPoly = corners.some(pt => !pointInPoly(pt.x, pt.y, state.poly));
+        if (outOfPoly) {
+          blockIssues.push(`${blk.title}: выходит за границы контура деки.`);
+        }
+
+        for (let j = i + 1; j < activeBlocks.length; j++) {
+          const blk2 = activeBlocks[j];
+          const fp2 = getBlockFootprint(blk2);
+          if (rectsOverlap2D(fp, fp2) && rangesOverlap1D(fp.zMin, fp.zMax, fp2.zMin, fp2.zMax)) {
+            blockIssues.push(`Пересечение блоков: ${blk.title} и ${blk2.title}.`);
+          }
+        }
+      }
+
+      const realFit = Math.min(total, fitCount * floors);
+      const heightOk = maxAssemblyH <= hEff;
+      const fits = (realFit === total) && heightOk && blockIssues.length === 0;
+
+      let cSpec = CHEM[chemKey] || CHEM.liion;
+      if (chemKey === "custom") {
+        cSpec = {
+          min: +document.getElementById('inp-vmin').value || 3.0,
+          nom: +document.getElementById('inp-vnom').value || 3.6,
+          max: +document.getElementById('inp-vmax').value || 4.2
+        };
+      }
+
+      const vMin = +(s * cSpec.min).toFixed(1);
+      const vNom = +(s * cSpec.nom).toFixed(1);
+      const vMax = +(s * cSpec.max).toFixed(1);
+
+      const ah = +((p * mah) / 1000).toFixed(1);
+      const wh = Math.round(ah * vNom);
+
+      const iNom = Math.round(p * ampNomCell);
+      const iPeak = Math.round(p * ampPeakCell);
+      const kwNom = +((vNom * iNom) / 1000).toFixed(1);
+
+      const wireSpec = AWG_SPECS[powerAwg] || AWG_SPECS[8];
+      const wireRec = recommendPowerAwg(iNom, iPeak);
+      const rWireMohm = +(wireSpec.rPerM * 0.6).toFixed(2);
+      const rPack = (s * dcir) / p;
+      const rLoop = +(3.5 + rWireMohm).toFixed(2);
+
+      const sagNom = +((iNom * (rPack + rLoop)) / 1000).toFixed(2);
+      const sagPeak = +((iPeak * (rPack + rLoop)) / 1000).toFixed(2);
+      const uLoadNom = +Math.max(0, vNom - sagNom).toFixed(1);
+      const uLoadPeak = +Math.max(0, vNom - sagPeak).toFixed(1);
+      const peakBelowMin = uLoadPeak <= vMin;
+
+      const bmsA = Math.max(20, Math.ceil((iNom * 1.25) / 10) * 10);
+      let busDesc = "Никелевая лента 0.2 мм";
+      if (busMode === "sandwich" || (busMode === "auto" && iNom > 150)) {
+        busDesc = "Сэндвич медь + никель (от 15–20 мм²)";
+      }
+
+      const mCells = total * weightG;
+      const mHolders = holders ? total * (size === "32700" ? 4.5 : 2.2) : total * 0.4;
+      const mBus = mCells * 0.10;
+      const mElec = activeBlocks.length * 420;
+      const weightKg = ((mCells + mHolders + mBus + mElec) / 1000).toFixed(2);
+
+      const cost = (total * priceRub).toLocaleString('ru-RU');
+
+      return {
+        s, p, floors, holders, packType,
+        size, chemKey, mah, dcir, ampNomCell, ampPeakCell, weightG, priceRub,
+        boxL, boxW, boxH, spacerH, lEff, wEff, hEff,
+        dBase, hBase, stepX, stepY, cols, rows, batL, batW, batH, maxAssemblyH, cellsTopZ,
+        cells, realFit, total, maxPolyCapacity, isAutoFilled, heightOk, fits,
+        blockIssues, activeBlocks, obstacleRects,
+        vMin, vNom, vMax, ah, wh, iNom, iPeak, kwNom,
+        powerAwg, balAwg, wireSpec, wireRec,
+        rPack, rLoop, sagNom, sagPeak, uLoadNom, uLoadPeak, peakBelowMin,
+        bmsA, busDesc, weightKg, cost, polMode, busMode, cSpec
+      };
+    }
+
+    function getAlternativeBuilds(m) {
+      const cap1Floor = Math.floor(m.maxPolyCapacity / m.floors);
+      const cap2Floor = cap1Floor * 2;
+      const h1Floor = Math.round(m.hBase + (m.holders ? 4.5 : 3.0));
+      const h2Floor = Math.round(2 * m.hBase + 3.0 + (m.holders ? 4.5 : 3.0));
+
+      const can2Floors = (m.floors === 1) && (h2Floor <= m.hEff) && (cap2Floor > cap1Floor);
+      const usableCap = m.floors === 2 ? cap2Floor : cap1Floor;
+      const usableFloors = m.floors;
+
+      const candidates = [];
+      const seen = new Set();
+
+      const pushCand = (sCand, pCand, flCand, packCand, tag) => {
+        sCand = Math.max(1, Math.min(60, Math.round(sCand)));
+        pCand = Math.max(1, Math.min(30, Math.round(pCand)));
+        const key = `${sCand}_${pCand}_${flCand}_${packCand}`;
+        if (seen.has(key)) return;
+        if (sCand === m.s && pCand === m.p && flCand === m.floors && packCand === m.packType) return;
+
+        const maxForThis = flCand === 2 ? cap2Floor : cap1Floor;
+        const hForThis = flCand === 2 ? h2Floor : h1Floor;
+        if (sCand * pCand > maxForThis || hForThis > m.hEff) return;
+
+        seen.add(key);
+        const vNom = +(sCand * m.cSpec.nom).toFixed(1);
+        const ah = +((pCand * m.mah) / 1000).toFixed(1);
+        const iNom = Math.round(pCand * m.ampNomCell);
+        const kw = +((vNom * iNom) / 1000).toFixed(1);
+        candidates.push({
+          s: sCand,
+          p: pCand,
+          floors: flCand,
+          packType: packCand,
+          tag,
+          total: sCand * pCand,
+          vNom,
+          ah,
+          iNom,
+          kw
+        });
+      };
+
+      if (can2Floors && m.s * m.p <= cap2Floor) {
+        pushCand(m.s, m.p, 2, m.packType, "В 2 этажа (сохранить S×P)");
+      }
+
+      if (usableCap >= m.s) {
+        const maxP = Math.floor(usableCap / m.s);
+        if (maxP >= 1) pushCand(m.s, maxP, usableFloors, m.packType, "Тот же вольтаж");
+      }
+
+      if (usableCap >= m.p) {
+        const maxS = Math.floor(usableCap / m.p);
+        if (maxS >= 4) pushCand(maxS, m.p, usableFloors, m.packType, "Та же параллель");
+      }
+
+      const stdS = m.chemKey === 'lifepo4' ? [16, 20, 24] : [13, 16, 20, 24];
+      for (const sStd of stdS) {
+        if (usableCap >= sStd) {
+          const pStd = Math.floor(usableCap / sStd);
+          if (pStd >= 1) pushCand(sStd, pStd, usableFloors, m.packType, `Стандарт ${sStd}S`);
+        }
+      }
+
+      if (m.packType === "grid") {
+        const hexStepY = m.stepX * 0.8660254;
+        const cellCheckR = (m.dBase + (m.holders ? 1.2 : 0.2)) / 2;
+        const hexSpots = scanMaxPolyCells(state.poly, m.stepX, hexStepY, "hex", cellCheckR, m.obstacleRects, state.batPos);
+        const hexCap = hexSpots.length * m.floors;
+        if (hexCap > m.maxPolyCapacity && hexCap >= m.s) {
+          const pHex = Math.min(m.p, Math.floor(hexCap / m.s));
+          if (pHex >= 1) pushCand(m.s, pHex, m.floors, "hex", "Укладка сотами (hex)");
+        }
+      }
+
+      return candidates.slice(0, 4);
+    }
+
+    window.applySuggestedBuild = function (s, p, floors, packType) {
+      haptic();
+      state.s = s;
+      state.p = p;
+      state.floors = floors === 2 ? 2 : 1;
+      state.packType = packType === 'hex' ? 'hex' : 'grid';
+
+      document.getElementById('btn-fl-1').classList.toggle('active', state.floors === 1);
+      document.getElementById('btn-fl-2').classList.toggle('active', state.floors === 2);
+      document.getElementById('btn-pack-grid').classList.toggle('active', state.packType === 'grid');
+      document.getElementById('btn-pack-hex').classList.toggle('active', state.packType === 'hex');
+      updateAll();
+    };
+
+    window.applyRecommendedAwg = function (awg) {
+      haptic();
+      const sel = document.getElementById('inp-awg-power');
+      if (sel) sel.value = String(awg);
+      updateAll();
+    };
+
+    function buildBlockCardHtml(blk) {
+      const presetOptions = Object.entries(CONTROLLER_PRESETS).map(([k, v]) =>
+        `<option value="${k}" ${blk.preset === k ? 'selected' : ''}>${v.name} (${v.l}×${v.w}×${v.h})</option>`
+      ).join('');
+
+      const presetMeta = CONTROLLER_PRESETS[blk.preset];
+      const fp = getBlockFootprint(blk);
+      const deg = ((Number(blk.rotDeg) || 0) % 360 + 360) % 360;
+
+      return `
+        <div class="block-card ${blk.enabled ? 'enabled' : ''}">
+          <div class="block-card-head">
+            <label class="block-title-wrap" style="cursor:pointer;">
+              <input type="checkbox" ${blk.enabled ? 'checked' : ''} onchange="toggleBlockEnabled('${blk.id}', this.checked)" />
+              <span class="block-dot" style="background:${blk.cssColor}"></span>
+              <span>${blk.title}</span>
+            </label>
+            <span class="sec-hint mono">${blk.enabled ? `${Math.round(fp.totalL)}×${Math.round(fp.totalW)}×${blk.h} мм • ${deg}°` : 'Выкл'}</span>
+          </div>
+
+          ${blk.enabled ? `
+          <div class="block-body">
+            ${blk.isController ? `
+              <div class="field">
+                <label>Модель контроллера (быстрый выбор)</label>
+                <select onchange="selectControllerPreset('${blk.id}', this.value)">
+                  ${presetOptions}
+                </select>
+              </div>
+              <div class="toggle-row">
+                <label class="summary-row" style="padding:0 8px; min-height:38px; background:var(--surface-elevated); border-radius:var(--r-control); border:1px solid var(--border);">
+                  <span style="font-size:11px; color:var(--text);">Допуск проводов (+${blk.padL}×${blk.padW})</span>
+                  <input type="checkbox" ${blk.useWirePad ? 'checked' : ''} onchange="updateBlockProp('${blk.id}', 'useWirePad', this.checked, true)" />
+                </label>
+                <button type="button" class="choice-btn bcalc-btn-sm" onclick="rotateBlockStep('${blk.id}')">
+                  Повернуть +90° (${deg}°)
+                </button>
+              </div>
+              ${presetMeta && blk.preset !== 'custom' ? `<div class="sec-hint">${presetMeta.note}</div>` : ''}
+            ` : `
+              <div class="toggle-row">
+                <button type="button" class="choice-btn bcalc-btn-sm" onclick="rotateBlockStep('${blk.id}')">
+                  Повернуть +90° (${deg}°)
+                </button>
+                ${blk.id === 'bms' ? `<button type="button" class="choice-btn accent-btn bcalc-btn-sm" onclick="snapBmsOnTop()">Поставить на АКБ</button>` : '<div></div>'}
+              </div>
+            `}
+
+            <div class="form-grid-3">
+              <div class="field">
+                <label>Длина L (мм)</label>
+                <input type="number" value="${blk.l}" step="1" oninput="updateBlockDim('${blk.id}', 'l', parseFloat(this.value))" />
+              </div>
+              <div class="field">
+                <label>Ширина W (мм)</label>
+                <input type="number" value="${blk.w}" step="1" oninput="updateBlockDim('${blk.id}', 'w', parseFloat(this.value))" />
+              </div>
+              <div class="field">
+                <label>Высота H (мм)</label>
+                <input type="number" value="${blk.h}" step="1" oninput="updateBlockDim('${blk.id}', 'h', parseFloat(this.value))" />
+              </div>
+            </div>
+
+            <div class="form-grid-3">
+              <div class="field">
+                <label>Коорд. X (мм)</label>
+                <input type="number" value="${Math.round(blk.x)}" step="5" oninput="updateBlockProp('${blk.id}', 'x', parseFloat(this.value) || 0, false)" />
+              </div>
+              <div class="field">
+                <label>Коорд. Y (мм)</label>
+                <input type="number" value="${Math.round(blk.y)}" step="5" oninput="updateBlockProp('${blk.id}', 'y', parseFloat(this.value) || 0, false)" />
+              </div>
+              <div class="field">
+                <label>Коорд. Z (мм)</label>
+                <input type="number" value="${Math.round(blk.z)}" step="2" oninput="updateBlockProp('${blk.id}', 'z', parseFloat(this.value) || 0, false)" />
+              </div>
+            </div>
+          </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function renderBlocksUI() {
+      const blocksArr = Object.values(state.blocks);
+      const deckHost = document.getElementById('blocks-editor-deck');
+      if (deckHost) {
+        deckHost.innerHTML = blocksArr.map(b => buildBlockCardHtml(b)).join('');
+      }
+      const d3Host = document.getElementById('blocks-editor-3d');
+      if (d3Host && document.getElementById('hud-3d-blocks-panel')?.classList.contains('open')) {
+        d3Host.innerHTML = blocksArr.map(b => buildBlockCardHtml(b)).join('');
+      }
+    }
+
+    window.toggleBlockEnabled = function (id, val) {
+      haptic();
+      state.blocks[id].enabled = !!val;
+      updateAll();
+    };
+
+    window.rotateBlockStep = function (id) {
+      haptic();
+      const blk = state.blocks[id];
+      if (!blk) return;
+      blk.rotDeg = (((Number(blk.rotDeg) || 0) + 90) % 360);
+      updateAll();
+    };
+
+    window.selectControllerPreset = function (id, presetKey) {
+      haptic();
+      const blk = state.blocks[id];
+      const p = CONTROLLER_PRESETS[presetKey];
+      if (!blk || !p) return;
+      blk.preset = presetKey;
+      blk.l = p.l;
+      blk.w = p.w;
+      blk.h = p.h;
+      blk.padL = p.padL;
+      blk.padW = p.padW;
+      updateAll();
+    };
+
+    window.updateBlockDim = function (id, axis, val) {
+      const blk = state.blocks[id];
+      if (!blk) return;
+      blk[axis] = Math.max(1, val || 1);
+      if (blk.isController) blk.preset = "custom";
+      updateAll(true);
+    };
+
+    window.updateBlockProp = function (id, prop, val, rerenderBlocks) {
+      const blk = state.blocks[id];
+      if (!blk) return;
+      blk[prop] = val;
+      updateAll(!rerenderBlocks);
+    };
+
+    window.snapBmsOnTop = function () {
+      haptic();
+      const m = getCalc();
+      state.blocks.bms.x = state.batPos.x;
+      state.blocks.bms.y = state.batPos.y;
+      state.blocks.bms.z = Math.round(m.cellsTopZ + 2);
+      updateAll();
+    };
+
+    window.toggle3DBlocksDrawer = function () {
+      haptic();
+      const panel = document.getElementById('hud-3d-blocks-panel');
+      const btn = document.getElementById('btn-3d-blocks-toggle');
+      const isOpen = panel.classList.toggle('open');
+      btn.classList.toggle('active', isOpen);
+      if (isOpen) renderBlocksUI();
+    };
+
+    window.set3DStyleMode = function (mode) {
+      haptic();
+      state.view3DStyle = mode === 'engineering' ? 'engineering' : 'visual';
+      document.getElementById('btn-3d-mode-visual')?.classList.toggle('active', state.view3DStyle === 'visual');
+      document.getElementById('btn-3d-mode-eng')?.classList.toggle('active', state.view3DStyle === 'engineering');
+      draw3D();
+    };
+
+    function disposeGroup(group) {
+      while (group.children.length) {
+        const obj = group.children[0];
+        group.remove(obj);
+        obj.traverse((child) => {
+          if (child.geometry) child.geometry.dispose();
+          if (child.material) {
+            if (Array.isArray(child.material)) {
+              child.material.forEach(m => {
+                if (m.map && !m.map.userData?.shared) m.map.dispose();
+                m.dispose();
+              });
+            } else {
+              if (child.material.map && !child.material.map.userData?.shared) child.material.map.dispose();
+              child.material.dispose();
+            }
+          }
+        });
+      }
+    }
+
+    // Кэш текстур гравировки на крышках контроллеров/BMS/DC-DC
+    const _labelTexCache = new Map();
+    function getControllerLabelTexture(title, subtitle, accentHex = '#F59E0B', leftTag = 'IO / USB / HALL', rightTag = 'B+ B- UVW') {
+      const key = `${title}|${subtitle}|${accentHex}|${leftTag}|${rightTag}`;
+      if (_labelTexCache.has(key)) return _labelTexCache.get(key);
+
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, 512, 256);
+
+      ctx.strokeStyle = 'rgba(241, 245, 249, 0.24)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(14, 14, 484, 228);
+
+      ctx.fillStyle = accentHex;
+      ctx.fillRect(28, 30, 8, 66);
+
+      ctx.fillStyle = '#F1F5F9';
+      ctx.font = '700 30px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText(title.slice(0, 24), 48, 28);
+
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = '600 20px "IBM Plex Mono", monospace';
+      ctx.fillText(subtitle.slice(0, 32), 48, 68);
+
+      ctx.fillStyle = '#64748B';
+      ctx.font = '700 18px "IBM Plex Mono", monospace';
+      ctx.fillText(leftTag, 28, 198);
+
+      ctx.fillStyle = accentHex;
+      ctx.textAlign = 'right';
+      ctx.fillText(rightTag, 484, 198);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.anisotropy = 4;
+      tex.userData.shared = true;
+      _labelTexCache.set(key, tex);
+      return tex;
+    }
+
+    function addTopLabel(group, title, sub, planeL, planeW, offsetX, posY, accentHex, leftTag, rightTag) {
+      if (planeL <= 0.2 || planeW <= 0.2) return;
+      const tex = getControllerLabelTexture(title, sub, accentHex, leftTag, rightTag);
+      const labelMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(planeL, planeW),
+        new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })
+      );
+      labelMesh.rotation.x = -Math.PI / 2;
+      labelMesh.position.set(offsetX, posY, 0);
+      group.add(labelMesh);
+    }
+
+    const SCALE = 0.1;
+
+    // Генератор детализированной 3D-модели контроллера / BMS / DC-DC
+    function createVisualBlockMesh(blk) {
+      const preset = blk.preset ? CONTROLLER_PRESETS[blk.preset] : null;
+      const cfg = { ...preset, ...blk };
+      const family = cfg.id === 'bms' ? 'bms' : (cfg.id === 'dcdc' ? 'dcdc' : (cfg.family || 'fardriver'));
+
+      const L = Math.max(1, cfg.l || 180) * SCALE;
+      const W = Math.max(1, cfg.w || 120) * SCALE;
+      const H = Math.max(1, cfg.h || 60) * SCALE;
+
+      const group = new THREE.Group();
+      group.name = cfg.id || 'controller_block';
+
+      const matDarkBody = new THREE.MeshStandardMaterial({
+        color: family === 'flipsky' ? 0x252D3A : (family === 'ubox' ? 0x202632 : 0x1A202A),
+        roughness: 0.42,
+        metalness: 0.55
+      });
+      const matAluFin = new THREE.MeshStandardMaterial({
+        color: 0x475569,
+        roughness: 0.32,
+        metalness: 0.78
+      });
+      const matCopper = new THREE.MeshStandardMaterial({
+        color: 0xD97706,
+        roughness: 0.28,
+        metalness: 0.85
+      });
+      const matSteel = new THREE.MeshStandardMaterial({
+        color: 0xCBD5E1,
+        roughness: 0.25,
+        metalness: 0.9
+      });
+      const matPlasticDark = new THREE.MeshStandardMaterial({
+        color: 0x0F172A,
+        roughness: 0.65,
+        metalness: 0.1
+      });
+      const matJstWhite = new THREE.MeshStandardMaterial({
+        color: 0xE2E8F0,
+        roughness: 0.5
+      });
+
+      const titleStr = (preset && blk.preset !== 'custom') ? preset.name : (blk.title || 'BLOCK');
+      const subStr = (preset && blk.preset !== 'custom' && preset.spec)
+        ? preset.spec
+        : `${Math.round(cfg.l)}×${Math.round(cfg.w)}×${Math.round(cfg.h)} мм`;
+
+      if (family === 'fardriver') {
+        const bodyL = cfg.bodyL ? Math.min(L, cfg.bodyL * SCALE) : L * 0.935;
+        const bodyW = cfg.bodyW ? Math.min(W, cfg.bodyW * SCALE) : W * 0.88;
+        const finH = cfg.finH ? Math.min(H * 0.45, cfg.finH * SCALE) : H * 0.28;
+        const coreH = Math.max(0.5, H - finH);
+        const termZoneL = Math.min(L * 0.15, 2.2);
+        const mainBodyL = Math.max(1.0, bodyL - termZoneL);
+
+        // Нижняя плита-радиатор с продольными рёбрами
+        const basePlateH = finH * 0.35;
+        const basePlate = new THREE.Mesh(new THREE.BoxGeometry(bodyL, basePlateH, bodyW), matAluFin);
+        basePlate.position.set(0, finH - basePlateH / 2, 0);
+        group.add(basePlate);
+
+        const finCount = Math.max(7, Math.round(bodyW / 0.95));
+        const finThick = (bodyW / finCount) * 0.48;
+        const finRibH = Math.max(0.1, finH - basePlateH);
+        const finGeo = new THREE.BoxGeometry(bodyL * 0.98, finRibH, finThick);
+        for (let i = 0; i < finCount; i++) {
+          const zPos = -bodyW / 2 + (bodyW / finCount) * (i + 0.5);
+          const rib = new THREE.Mesh(finGeo, matAluFin);
+          rib.position.set(0, finRibH / 2, zPos);
+          group.add(rib);
+        }
+
+        // 4 монтажных ушка с отверстиями по углам
+        const earL = Math.max(1.2, (L - bodyL) * 0.5 + 1.0);
+        const earW = Math.max(1.1, (W - bodyW) * 0.5 + 0.8);
+        const earH = 0.45;
+        const earGeo = new THREE.BoxGeometry(earL, earH, earW);
+        const holeGeo = new THREE.CylinderGeometry(0.28, 0.28, earH + 0.04, 12);
+        const sx = Math.max(0, (L - earL) / 2);
+        const sz = Math.max(0, (W - earW) / 2);
+        [[-sx, -sz], [-sx, sz], [sx, -sz], [sx, sz]].forEach(([ex, ez]) => {
+          const ear = new THREE.Mesh(earGeo, matAluFin);
+          ear.position.set(ex, finH * 0.45, ez);
+          const hole = new THREE.Mesh(holeGeo, matPlasticDark);
+          hole.position.set(ex, finH * 0.45, ez);
+          group.add(ear, hole);
+        });
+
+        // Основной литой герметичный корпус
+        const coreMesh = new THREE.Mesh(new THREE.BoxGeometry(mainBodyL, coreH, bodyW), matDarkBody);
+        coreMesh.position.set(-termZoneL / 2, finH + coreH / 2, 0);
+        group.add(coreMesh);
+
+        // Клеммная колодка на торце +X (B+, B-, U, V, W с болтами М4/М6)
+        const blockDeckH = coreH * 0.48;
+        const termBase = new THREE.Mesh(new THREE.BoxGeometry(termZoneL, blockDeckH, bodyW * 0.94), matPlasticDark);
+        termBase.position.set(bodyL / 2 - termZoneL / 2, finH + blockDeckH / 2, 0);
+        group.add(termBase);
+
+        const poles = 5;
+        const slotW = (bodyW * 0.9) / poles;
+        const barrierGeo = new THREE.BoxGeometry(termZoneL * 0.96, coreH * 0.36, 0.14);
+        const padGeo = new THREE.BoxGeometry(termZoneL * 0.72, 0.12, slotW * 0.68);
+        const studR = cfg.terminals === 'M6' ? 0.32 : 0.22;
+        const studGeo = new THREE.CylinderGeometry(studR, studR, 0.45, 12);
+
+        for (let i = 0; i <= poles; i++) {
+          const bz = -bodyW * 0.45 + i * slotW;
+          const barrier = new THREE.Mesh(barrierGeo, matPlasticDark);
+          barrier.position.set(bodyL / 2 - termZoneL / 2, finH + blockDeckH + coreH * 0.16, bz);
+          group.add(barrier);
+
+          if (i < poles) {
+            const cz = bz + slotW / 2;
+            const padMat = i === 0
+              ? new THREE.MeshStandardMaterial({ color: 0xEF4444, roughness: 0.4 })
+              : (i === 1 ? matSteel : matCopper);
+            const pad = new THREE.Mesh(padGeo, padMat);
+            pad.position.set(bodyL / 2 - termZoneL / 2, finH + blockDeckH + 0.06, cz);
+            const stud = new THREE.Mesh(studGeo, matSteel);
+            stud.position.set(bodyL / 2 - termZoneL / 2, finH + blockDeckH + 0.28, cz);
+            group.add(pad, stud);
+          }
+        }
+
+        // Гермоввод и цветной жгут управления с торца -X
+        const gland = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 0.8, 12), matPlasticDark);
+        gland.rotation.z = Math.PI / 2;
+        gland.position.set(-bodyL / 2 - 0.35, finH + coreH * 0.45, 0);
+        group.add(gland);
+
+        const harnessColors = [0xEF4444, 0x3B82F6, 0x10B981, 0xF59E0B, 0x94A3B8];
+        harnessColors.forEach((col, idx) => {
+          const a = (idx / harnessColors.length) * Math.PI * 2;
+          const curve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(-bodyL / 2 - 0.7, finH + coreH * 0.45, 0),
+            new THREE.Vector3(-bodyL / 2 - 1.5, finH + coreH * 0.42 + Math.sin(a) * 0.25, Math.cos(a) * 0.35),
+            new THREE.Vector3(-bodyL / 2 - 2.1, finH + coreH * 0.35 + Math.sin(a) * 0.4, Math.cos(a) * 0.6)
+          ]);
+          group.add(new THREE.Mesh(
+            new THREE.TubeGeometry(curve, 8, 0.09, 6, false),
+            new THREE.MeshStandardMaterial({ color: col, roughness: 0.5 })
+          ));
+        });
+
+        addTopLabel(group, titleStr, subStr, mainBodyL * 0.92, bodyW * 0.88, -termZoneL / 2, H + 0.02, '#F59E0B', 'HARNESS / BT', 'B+ B- U V W');
+      } else if (family === 'flipsky') {
+        const pcbH = Math.min(0.32, H * 0.14);
+        const bodyH = Math.max(0.4, H - pcbH);
+
+        // Медная прослойка Alu PCB снизу
+        const basePcb = new THREE.Mesh(new THREE.BoxGeometry(L, pcbH, W), matCopper);
+        basePcb.position.set(0, pcbH / 2, 0);
+        group.add(basePcb);
+
+        // Фрезерованный алюминиевый корпус
+        const topBody = new THREE.Mesh(new THREE.BoxGeometry(L * 0.99, bodyH, W * 0.99), matDarkBody);
+        topBody.position.set(0, pcbH + bodyH / 2, 0);
+        group.add(topBody);
+
+        // Продольные рёбра охлаждения для старших моделей (75200 / Pro)
+        if (L >= 11.5) {
+          const ribCount = 5;
+          const ribGeo = new THREE.BoxGeometry(L * 0.86, 0.16, 0.22);
+          for (let i = 0; i < ribCount; i++) {
+            const rz = -W * 0.34 + (W * 0.68 / (ribCount - 1)) * i;
+            const rib = new THREE.Mesh(ribGeo, matAluFin);
+            rib.position.set(0, H + 0.06, rz);
+            group.add(rib);
+          }
+        }
+
+        // 2 силовых и 3 фазных силиконовых вывода с торца +X
+        const wireDefs = [
+          { z: -W * 0.34, col: 0xEF4444, r: 0.24 },
+          { z: -W * 0.17, col: 0x0F172A, r: 0.24 },
+          { z:  W * 0.04, col: 0x3B82F6, r: 0.21 },
+          { z:  W * 0.20, col: 0x10B981, r: 0.21 },
+          { z:  W * 0.36, col: 0xF59E0B, r: 0.21 }
+        ];
+        wireDefs.forEach((wd) => {
+          const wy = pcbH + bodyH * 0.45;
+          const curve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(L / 2 - 0.1, wy, wd.z),
+            new THREE.Vector3(L / 2 + 1.1, wy, wd.z * 1.03),
+            new THREE.Vector3(L / 2 + 2.0, wy - 0.18, wd.z * 1.06)
+          ]);
+          group.add(new THREE.Mesh(
+            new THREE.TubeGeometry(curve, 8, wd.r, 8, false),
+            new THREE.MeshStandardMaterial({ color: wd.col, roughness: 0.55 })
+          ));
+        });
+
+        // Порт USB и колодки JST GH на торце -X
+        const usbPort = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.36, 0.92), matSteel);
+        usbPort.position.set(-L / 2 - 0.18, pcbH + bodyH * 0.52, -W * 0.24);
+        group.add(usbPort);
+
+        [-W * 0.02, W * 0.24].forEach((jz) => {
+          const jst = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.44, 1.15), matJstWhite);
+          jst.position.set(-L / 2 - 0.16, pcbH + bodyH * 0.48, jz);
+          group.add(jst);
+        });
+
+        addTopLabel(group, titleStr, subStr, L * 0.9, W * 0.86, 0, H + (L >= 11.5 ? 0.16 : 0.03), '#F59E0B', 'USB / JST / HALL', 'B+ B- PHASE');
+      } else if (family === 'ubox') {
+        const hsH = cfg.heatsinkH ? Math.min(H * 0.55, cfg.heatsinkH * SCALE) : 0;
+        const capH = cfg.hasCaps ? Math.min(1.1, H * 0.35) : 0;
+        const bodyH = Math.max(1.2, H - hsH - capH);
+
+        const mainBox = new THREE.Mesh(new THREE.BoxGeometry(L, bodyH, W), matDarkBody);
+        mainBox.position.set(0, bodyH / 2, 0);
+        group.add(mainBox);
+
+        if (hsH > 0) {
+          const plateH = hsH * 0.32;
+          const hsPlate = new THREE.Mesh(new THREE.BoxGeometry(L * 0.98, plateH, W * 0.98), matAluFin);
+          hsPlate.position.set(0, bodyH + plateH / 2, 0);
+          group.add(hsPlate);
+
+          const ribCount = Math.max(6, Math.round(W / 0.7));
+          const ribH = Math.max(0.1, hsH - plateH);
+          const ribGeo = new THREE.BoxGeometry(L * 0.96, ribH, (W / ribCount) * 0.45);
+          for (let i = 0; i < ribCount; i++) {
+            const rz = -W * 0.45 + (W * 0.9 / (ribCount - 1)) * i;
+            const rib = new THREE.Mesh(ribGeo, matAluFin);
+            rib.position.set(0, bodyH + plateH + ribH / 2, rz);
+            group.add(rib);
+          }
+        }
+
+        if (cfg.hasCaps) {
+          const capR = 0.62;
+          const capGeo = new THREE.CylinderGeometry(capR, capR, capH, 14);
+          const capTopGeo = new THREE.CylinderGeometry(capR * 0.88, capR * 0.88, 0.06, 14);
+          [-W * 0.24, W * 0.24].forEach((cz) => {
+            const cap = new THREE.Mesh(capGeo, matPlasticDark);
+            cap.position.set(L * 0.18, bodyH + capH / 2, cz);
+            const capTop = new THREE.Mesh(capTopGeo, matSteel);
+            capTop.position.set(L * 0.18, bodyH + capH + 0.02, cz);
+            group.add(cap, capTop);
+          });
+        }
+
+        // Разъём XT90 + 3 золотые пули 4 мм на торце +X
+        const wy = bodyH * 0.5;
+        [-W * 0.32, -W * 0.18].forEach((pz, idx) => {
+          const pWire = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.2, 0.2, 1.5, 8),
+            new THREE.MeshStandardMaterial({ color: idx === 0 ? 0xEF4444 : 0x0F172A, roughness: 0.5 })
+          );
+          pWire.rotation.z = Math.PI / 2;
+          pWire.position.set(L / 2 + 0.75, wy, pz);
+          group.add(pWire);
+        });
+
+        const xt90 = new THREE.Mesh(
+          new THREE.BoxGeometry(1.4, 0.85, 1.6),
+          new THREE.MeshStandardMaterial({ color: 0xEAB308, roughness: 0.45 })
+        );
+        xt90.position.set(L / 2 + 1.85, wy, -W * 0.25);
+        group.add(xt90);
+
+        [W * 0.05, W * 0.22, W * 0.38].forEach((fz, idx) => {
+          const fCols = [0x3B82F6, 0x10B981, 0xF59E0B];
+          const fWire = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.18, 0.18, 1.6, 8),
+            new THREE.MeshStandardMaterial({ color: fCols[idx], roughness: 0.5 })
+          );
+          fWire.rotation.z = Math.PI / 2;
+          fWire.position.set(L / 2 + 0.8, wy, fz);
+          const bullet = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.65, 10), matCopper);
+          bullet.rotation.z = Math.PI / 2;
+          bullet.position.set(L / 2 + 1.85, wy, fz);
+          group.add(fWire, bullet);
+        });
+
+        const usbC = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.32, 0.85), matSteel);
+        usbC.position.set(-L / 2 - 0.12, wy, -W * 0.22);
+        const auxJst = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.42, 1.4), matJstWhite);
+        auxJst.position.set(-L / 2 - 0.14, wy, W * 0.18);
+        group.add(usbC, auxJst);
+
+        const topLabelY = (hsH > 0 ? bodyH + hsH : bodyH) + 0.03;
+        const labelL = cfg.hasCaps ? L * 0.62 : L * 0.9;
+        const labelX = cfg.hasCaps ? -L * 0.14 : 0;
+        addTopLabel(group, titleStr, subStr, labelL, W * 0.86, labelX, topLabelY, '#10B981', 'USB-C / CAN / 12V', 'XT90 + BULLETS');
+      } else if (family === 'bms') {
+        // Детализированная плата BMS с ребристым радиатором, белой гребёнкой балансировки и выводами B-/P-
+        const pcbH = Math.min(0.25, H * 0.18);
+        const finH = Math.max(0.3, H - pcbH);
+        const pcb = new THREE.Mesh(
+          new THREE.BoxGeometry(L, pcbH, W),
+          new THREE.MeshStandardMaterial({ color: 0x064E3B, roughness: 0.5 })
+        );
+        pcb.position.set(0, pcbH / 2, 0);
+        group.add(pcb);
+
+        const matOrangeAlu = new THREE.MeshStandardMaterial({ color: 0xD97706, roughness: 0.35, metalness: 0.72 });
+        const hsBase = new THREE.Mesh(new THREE.BoxGeometry(L * 0.94, finH * 0.45, W * 0.92), matOrangeAlu);
+        hsBase.position.set(0, pcbH + finH * 0.225, 0);
+        group.add(hsBase);
+
+        const ribCount = Math.max(6, Math.round(L / 1.1));
+        const ribGeo = new THREE.BoxGeometry((L * 0.9 / ribCount) * 0.52, finH * 0.55, W * 0.92);
+        for (let i = 0; i < ribCount; i++) {
+          const rx = -L * 0.45 + (L * 0.9 / (ribCount - 1)) * i;
+          const rib = new THREE.Mesh(ribGeo, matOrangeAlu);
+          rib.position.set(rx, pcbH + finH * 0.725, 0);
+          group.add(rib);
+        }
+
+        // Балансировочный разъём сбоку
+        const balConn = new THREE.Mesh(new THREE.BoxGeometry(L * 0.38, 0.36, 0.55), matJstWhite);
+        balConn.position.set(-L * 0.15, pcbH + 0.22, W / 2 + 0.22);
+        group.add(balConn);
+
+        // Силовые выводы B- / P-
+        [-W * 0.26, W * 0.26].forEach((wz, idx) => {
+          const wire = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.22, 0.22, 1.5, 8),
+            new THREE.MeshStandardMaterial({ color: idx === 0 ? 0x3B82F6 : 0x0F172A, roughness: 0.5 })
+          );
+          wire.rotation.z = Math.PI / 2;
+          wire.position.set(L / 2 + 0.75, pcbH + 0.3, wz);
+          group.add(wire);
+        });
+
+        addTopLabel(group, 'SMART BMS', subStr, L * 0.86, W * 0.82, 0, H + 0.03, '#F59E0B', 'BAL B0..Bn', 'B- / P-');
+      } else if (family === 'dcdc') {
+        // Понижающий преобразователь DC-DC 12V с ребристым корпусом и проводами
+        const body = new THREE.Mesh(new THREE.BoxGeometry(L, H * 0.68, W), matAluFin);
+        body.position.set(0, H * 0.34, 0);
+        group.add(body);
+
+        const ribCount = Math.max(5, Math.round(W / 0.75));
+        const ribGeo = new THREE.BoxGeometry(L * 0.94, H * 0.32, (W / ribCount) * 0.48);
+        for (let i = 0; i < ribCount; i++) {
+          const rz = -W * 0.44 + (W * 0.88 / (ribCount - 1)) * i;
+          const rib = new THREE.Mesh(ribGeo, matAluFin);
+          rib.position.set(0, H * 0.84, rz);
+          group.add(rib);
+        }
+
+        [-W * 0.28, 0, W * 0.28].forEach((wz, idx) => {
+          const cols = [0xEF4444, 0x0F172A, 0xF59E0B];
+          const wMesh = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.14, 0.14, 1.3, 8),
+            new THREE.MeshStandardMaterial({ color: cols[idx], roughness: 0.5 })
+          );
+          wMesh.rotation.z = Math.PI / 2;
+          wMesh.position.set(L / 2 + 0.65, H * 0.4, wz);
+          group.add(wMesh);
+        });
+
+        addTopLabel(group, 'DC-DC 12V', subStr, L * 0.86, W * 0.8, 0, H + 0.03, '#A78BFA', 'IN 48-96V', 'OUT 12V');
+      } else {
+        // Свой контроллер (ручной ввод L×W×H)
+        const box = new THREE.Mesh(new THREE.BoxGeometry(L, H, W), matDarkBody);
+        box.position.set(0, H / 2, 0);
+        group.add(box);
+        addTopLabel(group, titleStr, subStr, L * 0.88, W * 0.84, 0, H + 0.03, '#F59E0B', 'IO / HALL', 'B+ B- UVW');
+      }
+
+      // Опциональный каркас допуска изгиба проводов и ответных разъёмов
+      if (blk.isController && blk.useWirePad) {
+        const clearPower = (blk.padL || 28) * SCALE;
+        const clearSignal = Math.round((blk.padL || 28) * 0.5) * SCALE;
+        const sidePad = (blk.padW || 0) * SCALE;
+        const totalClearL = L + clearPower + clearSignal;
+        const totalClearW = W + sidePad;
+        const shiftX = (clearPower - clearSignal) / 2;
+
+        const clearGeo = new THREE.BoxGeometry(totalClearL, H, totalClearW);
+        const clearEdges = new THREE.LineSegments(
+          new THREE.EdgesGeometry(clearGeo),
+          new THREE.LineBasicMaterial({ color: 0xF59E0B, transparent: true, opacity: 0.65 })
+        );
+        clearEdges.position.set(shiftX, H / 2, 0);
+        group.add(clearEdges);
+      }
+
+      group.position.set((blk.x || 0) * SCALE, (blk.z || 0) * SCALE, (blk.y || 0) * SCALE);
+      const deg = ((Number(blk.rotDeg) || 0) % 360 + 360) % 360;
+      if (deg !== 0) {
+        group.rotation.y = (deg * Math.PI) / 180;
+      }
+      return group;
+    }
+
+    window.applyDeckPreset = function (key) {
+      haptic();
+      const noteEl = document.getElementById('deck-preset-note');
+      if (!key || key === 'custom' || !DECK_PRESETS[key]) {
+        if (noteEl) noteEl.style.display = 'none';
+        return;
+      }
+      const dp = DECK_PRESETS[key];
+      document.getElementById('box-l').value = dp.l;
+      document.getElementById('box-w').value = dp.w;
+      document.getElementById('box-h').value = dp.h;
+      document.getElementById('inp-spacer').value = 0;
+
+      // Настройка контроллеров внутри деки по ревизии модели
+      const c1 = state.blocks.ctrl1;
+      const c2 = state.blocks.ctrl2;
+      const ctrlCount = dp.ctrls ?? 1;
+      const cPresetKey = dp.ctrlPreset || 'flipsky_75100';
+      const cSpec = CONTROLLER_PRESETS[cPresetKey] || CONTROLLER_PRESETS.flipsky_75100;
+
+      if (ctrlCount === 0) {
+        c1.enabled = false;
+        c2.enabled = false;
+      } else if (ctrlCount === 1) {
+        c1.enabled = true;
+        c1.preset = cPresetKey;
+        c1.l = cSpec.l; c1.w = cSpec.w; c1.h = cSpec.h;
+        c1.padL = cSpec.padL; c1.padW = cSpec.padW;
+        c1.rotDeg = 180;
+        c1.x = Math.round(dp.l / 2 - (c1.l + (c1.useWirePad ? c1.padL : 0)) / 2 - 6);
+        c1.y = 0;
+        c1.z = 0;
+        c2.enabled = false;
+      } else {
+        c1.enabled = true;
+        c2.enabled = true;
+        [c1, c2].forEach((blk, idx) => {
+          blk.preset = cPresetKey;
+          blk.l = cSpec.l; blk.w = cSpec.w; blk.h = cSpec.h;
+          blk.padL = cSpec.padL; blk.padW = cSpec.padW;
+          blk.rotDeg = 180;
+          blk.x = Math.round(dp.l / 2 - (blk.l + (blk.useWirePad ? blk.padL : 0)) / 2 - 6);
+          blk.y = idx === 0 ? -Math.round(dp.w * 0.23) : Math.round(dp.w * 0.23);
+          blk.z = 0;
+        });
+      }
+
+      // Применяем форму отсека (прямоугольник или цилиндрический тубус)
+      state.shapeType = dp.shape || 'rect';
+      document.querySelectorAll('.shape-grid .choice-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('shp-' + state.shapeType)?.classList.add('active');
+      const meta = SHAPE_META[state.shapeType];
+      document.getElementById('deck-shape-name').textContent = meta.title;
+      const pWrap = document.getElementById('shape-params');
+      if (meta.params) {
+        pWrap.style.display = 'grid';
+        document.getElementById('lbl-p1').textContent = meta.l1;
+        document.getElementById('inp-p1').value = dp.p1 || meta.v1;
+        document.getElementById('lbl-p2').textContent = meta.l2;
+        document.getElementById('inp-p2').value = dp.p2 || meta.v2;
+      } else {
+        pWrap.style.display = 'none';
+      }
+
+      if (noteEl) {
+        noteEl.style.display = 'block';
+        noteEl.innerHTML = `<strong>${dp.name}:</strong> ${dp.note}`;
+      }
+
+      rebuildPresetShape();
+      autoCenterBattery();
+    };
+
+    window.applyShape = function (type) {
+      haptic();
+      state.shapeType = type;
+      document.querySelectorAll('.shape-grid .choice-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('shp-' + type)?.classList.add('active');
+
+      const meta = SHAPE_META[type];
+      document.getElementById('deck-shape-name').textContent = meta.title;
+      const pWrap = document.getElementById('shape-params');
+      if (meta.params) {
+        pWrap.style.display = 'grid';
+        document.getElementById('lbl-p1').textContent = meta.l1;
+        document.getElementById('inp-p1').value = meta.v1;
+        document.getElementById('lbl-p2').textContent = meta.l2;
+        document.getElementById('inp-p2').value = meta.v2;
+      } else {
+        pWrap.style.display = 'none';
+      }
+      rebuildPresetShape();
+    };
+
+    window.rebuildPresetShape = function () {
+      const L = Math.max(80, +document.getElementById('box-l').value || 510);
+      const W = Math.max(60, +document.getElementById('box-w').value || 220);
+      const p1 = Math.max(10, +document.getElementById('inp-p1').value || 140);
+      const p2 = Math.max(10, +document.getElementById('inp-p2').value || 180);
+      const hl = L / 2, hw = W / 2;
+
+      if (state.shapeType === 'rect') {
+        state.poly = [
+          { x: -hl, y: -hw }, { x: hl, y: -hw },
+          { x:  hl, y:  hw }, { x: -hl, y:  hw }
+        ];
+      } else if (state.shapeType === 'trap') {
+        const fw = Math.min(W, p1) / 2;
+        const neckX = Math.max(-hl + 10, hl - Math.min(L - 10, p2));
+        state.poly = [
+          { x: -hl, y: -hw }, { x: neckX, y: -hw },
+          { x: hl, y: -fw },  { x: hl, y: fw },
+          { x: neckX, y: hw }, { x: -hl, y: hw }
+        ];
+      } else if (state.shapeType === 'circle') {
+        const rad = Math.max(20, p1 / 2);
+        const segs = Math.max(8, Math.min(48, Math.round(p2)));
+        state.poly = [];
+        for (let i = 0; i < segs; i++) {
+          const ang = (i / segs) * Math.PI * 2;
+          state.poly.push({ x: Math.round(Math.cos(ang) * rad), y: Math.round(Math.sin(ang) * rad) });
+        }
+      } else if (state.shapeType === 'tri') {
+        const baseHalf = Math.max(20, p1 / 2);
+        const hTri = Math.max(20, p2);
+        state.poly = [
+          { x: -baseHalf, y: hTri / 2 },
+          { x:  baseHalf, y: hTri / 2 },
+          { x:  0,        y: -hTri / 2 }
+        ];
+      } else if (state.shapeType === 'notch') {
+        const nw = Math.min(W - 20, p1) / 2;
+        const nl = Math.min(L - 20, p2);
+        state.poly = [
+          { x: -hl, y: -hw }, { x: hl, y: -hw },
+          { x: hl, y: -nw },  { x: hl - nl, y: -nw },
+          { x: hl - nl, y: nw }, { x: hl, y: nw },
+          { x: hl, y: hw },  { x: -hl, y: hw }
+        ];
+      } else if (state.shapeType === 'lshape') {
+        const uw = Math.min(W - 15, p1);
+        const ul = Math.min(L - 20, p2);
+        state.poly = [
+          { x: -hl, y: -hw }, { x: hl, y: -hw },
+          { x: hl, y: -hw + uw }, { x: hl - ul, y: -hw + uw },
+          { x: hl - ul, y: hw }, { x: -hl, y: hw }
+        ];
+      }
+      updateAll();
+    };
+
+    window.autoFitMaxP = function () {
+      haptic();
+      const m = getCalc();
+      const cap1Floor = Math.floor(m.maxPolyCapacity / m.floors);
+      const totalCap = cap1Floor * m.floors;
+      const maxP = Math.max(1, Math.min(30, Math.floor(totalCap / m.s)));
+      state.p = maxP;
+      updateAll();
+    };
+
+    window.autoCenterBattery = function () {
+      haptic();
+      const b = getPolyBounds(state.poly);
+      state.batPos.x = Math.round((b.minX + b.maxX) / 2);
+      state.batPos.y = Math.round((b.minY + b.maxY) / 2);
+      document.getElementById('bat-x').value = state.batPos.x;
+      document.getElementById('bat-y').value = state.batPos.y;
+      updateAll();
+    };
+
+    window.addMidPoint = function () {
+      haptic();
+      if (state.poly.length < 3) return;
+      let maxLen = -1, bestIdx = 0;
+      for (let i = 0; i < state.poly.length; i++) {
+        const a = state.poly[i];
+        const b = state.poly[(i + 1) % state.poly.length];
+        const d = Math.hypot(b.x - a.x, b.y - a.y);
+        if (d > maxLen) { maxLen = d; bestIdx = i; }
+      }
+      const a = state.poly[bestIdx];
+      const b = state.poly[(bestIdx + 1) % state.poly.length];
+      state.poly.splice(bestIdx + 1, 0, { x: Math.round((a.x + b.x) / 2), y: Math.round((a.y + b.y) / 2) });
+      updateAll();
+    };
+
+    window.delPoint = function (idx) {
+      if (state.poly.length <= 3) return;
+      haptic();
+      state.poly.splice(idx, 1);
+      updateAll();
+    };
+
+    function renderPointsTable() {
+      const box = document.getElementById('pts-list');
+      box.innerHTML = state.poly.map((pt, i) => `
+        <div class="pt-row">
+          <span class="mono">#${i + 1}</span>
+          <input type="number" value="${Math.round(pt.x)}" step="5" onchange="state.poly[${i}].x=+this.value; updateAll();" />
+          <input type="number" value="${Math.round(pt.y)}" step="5" onchange="state.poly[${i}].y=+this.value; updateAll();" />
+          <button type="button" class="del-pt" onclick="delPoint(${i})">✕</button>
+        </div>
+      `).join('');
+    }
+
+    let cellScreenMap = [];
+
+    function draw2D(m) {
+      const canvas = document.getElementById('canvas-2d');
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const W = rect.width, H = rect.height;
+      ctx.clearRect(0, 0, W, H);
+      cellScreenMap = [];
+
+      if (m.isAutoFilled && m.cells.length > 0) {
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        for (const cl of m.cells) {
+          if (cl.cx < minX) minX = cl.cx;
+          if (cl.cx > maxX) maxX = cl.cx;
+          if (cl.cy < minY) minY = cl.cy;
+          if (cl.cy > maxY) maxY = cl.cy;
+        }
+        const spanX = Math.max(m.dBase * 2, maxX - minX + m.dBase * 1.4);
+        const spanY = Math.max(m.dBase * 2, maxY - minY + m.dBase * 1.4);
+        const sc = Math.min((W - 24) / spanX, (H - 24) / spanY);
+        const r = Math.min((m.dBase / 2) * sc * 0.9, 11);
+        const ox = W / 2 - ((minX + maxX) / 2) * sc;
+        const oy = H / 2 - ((minY + maxY) / 2) * sc;
+
+        for (const cell of m.cells) {
+          const x = ox + cell.cx * sc;
+          const y = oy + cell.cy * sc;
+          cellScreenMap.push({ x, y, r, c: cell.c, rIdx: cell.r });
+
+          const stroke = cell.pol === "+" ? "#F59E0B" : "#10B981";
+          const fill = cell.pol === "+" ? "rgba(217, 119, 6, 0.22)" : "rgba(16, 185, 129, 0.20)";
+
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fillStyle = fill;
+          ctx.fill();
+          ctx.lineWidth = 1.6;
+          ctx.strokeStyle = stroke;
+          ctx.stroke();
+
+          ctx.fillStyle = stroke;
+          ctx.font = "bold 9px monospace";
+          ctx.textAlign = "center";
+          ctx.fillText(cell.pol, x, y + 3);
+        }
+        return;
+      }
+
+      const r = Math.min((W - 32) / Math.max(1, m.cols * 2.3), (H - 32) / Math.max(1, m.rows * 2.1), 11);
+      const spX = r * 2.18;
+      const spY = m.packType === "hex" ? spX * 0.8660254 : spX;
+      const startX = (W - (m.cols - 1) * spX) / 2;
+      const startY = (H - (m.rows - 1) * spY) / 2;
+
+      for (const cell of m.cells) {
+        const shift = (m.packType === "hex" && cell.r % 2 === 1) ? 0.5 * spX : 0;
+        const x = startX + cell.c * spX + shift;
+        const y = startY + cell.r * spY;
+        cellScreenMap.push({ x, y, r, c: cell.c, rIdx: cell.r });
+
+        let stroke = cell.pol === "+" ? "#F59E0B" : "#10B981";
+        let fill = cell.pol === "+" ? "rgba(217, 119, 6, 0.22)" : "rgba(16, 185, 129, 0.20)";
+        if (!cell.ok) { stroke = "#EF4444"; fill = "rgba(239, 68, 68, 0.32)"; }
+
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fillStyle = fill;
+        ctx.fill();
+        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = stroke;
+        ctx.stroke();
+
+        ctx.fillStyle = stroke;
+        ctx.font = "bold 9px monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(cell.pol, x, y + 3);
+      }
+    }
+
+    document.getElementById('canvas-2d').addEventListener('click', (e) => {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      for (const item of cellScreenMap) {
+        if (Math.hypot(x - item.x, y - item.y) <= item.r + 3) {
+          const key = `${item.c}_${item.rIdx}`;
+          const cur = getPolarity(item.c, item.rIdx, document.getElementById('inp-pol-mode').value);
+          state.customPol[key] = cur === "+" ? "-" : "+";
+          haptic();
+          updateAll();
+          return;
+        }
+      }
+    });
+
+    window.resetCustomPolarity = function () {
+      haptic();
+      state.customPol = {};
+      updateAll();
+    };
+
+    window.toggleBuildSteps = function () {
+      haptic();
+      const el = document.getElementById('build-steps-panel');
+      el.style.display = el.style.display === 'none' ? 'flex' : 'none';
+    };
+
+    window.stepBuildPhase = function (delta) {
+      haptic();
+      state.stepPhase = Math.max(0, Math.min(3, state.stepPhase + delta));
+      for (let i = 0; i < 4; i++) {
+        document.getElementById('bstep-' + i)?.classList.toggle('active', i === state.stepPhase);
+      }
+    };
+
+    let editorView = { scale: 1, cx: 0, cy: 0, dragIdx: -1, dragBat: false, lastTapTime: 0, lastTapIdx: -1 };
+
+    function drawDeckEditor(m) {
+      const canvas = document.getElementById('canvas-deck-editor');
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const W = rect.width, H = rect.height;
+      ctx.clearRect(0, 0, W, H);
+
+      const b = getPolyBounds(state.poly);
+      const spanX = Math.max(b.l, m.batL, 200) + 90;
+      const spanY = Math.max(b.w, m.batW, 120) + 70;
+      const scale = Math.min(W / spanX, H / spanY);
+      const cx = W / 2 - ((b.minX + b.maxX) / 2) * scale;
+      const cy = H / 2 - ((b.minY + b.maxY) / 2) * scale;
+      editorView.scale = scale;
+      editorView.cx = cx;
+      editorView.cy = cy;
+
+      if (state.poly.length >= 3) {
+        ctx.beginPath();
+        state.poly.forEach((pt, i) => {
+          const sx = cx + pt.x * scale;
+          const sy = cy + pt.y * scale;
+          if (i === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        });
+        ctx.closePath();
+        ctx.fillStyle = m.fits ? "rgba(16, 185, 129, 0.08)" : "rgba(239, 68, 68, 0.1)";
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = m.fits ? "#10B981" : "#EF4444";
+        ctx.stroke();
+      }
+
+      const cellR = Math.max(2, (m.dBase / 2) * scale * 0.92);
+      for (const cell of m.cells) {
+        const sx = cx + cell.cx * scale;
+        const sy = cy + cell.cy * scale;
+        ctx.beginPath();
+        ctx.arc(sx, sy, cellR, 0, Math.PI * 2);
+        ctx.fillStyle = cell.ok ? "rgba(16, 185, 129, 0.68)" : "rgba(239, 68, 68, 0.92)";
+        ctx.fill();
+      }
+
+      for (const blk of m.activeBlocks) {
+        const fp = getBlockFootprint(blk);
+        const bx = cx + (blk.x - fp.baseL / 2) * scale;
+        const by = cy + (blk.y - fp.baseW / 2) * scale;
+        const bw = fp.baseL * scale;
+        const bh = fp.baseW * scale;
+
+        if (fp.extraL > 0 || fp.extraW > 0) {
+          const tx = cx + fp.minX * scale;
+          const ty = cy + fp.minY * scale;
+          const tw = fp.totalL * scale;
+          const th = fp.totalW * scale;
+          ctx.save();
+          ctx.setLineDash([4, 3]);
+          ctx.strokeStyle = blk.cssColor;
+          ctx.lineWidth = 1.2;
+          ctx.strokeRect(tx, ty, tw, th);
+          ctx.restore();
+        }
+
+        ctx.fillStyle = blk.id === 'bms' ? "rgba(245, 158, 11, 0.25)" : "rgba(100, 116, 139, 0.36)";
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.strokeStyle = blk.cssColor;
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(bx, by, bw, bh);
+
+        ctx.fillStyle = "#F1F5F9";
+        ctx.font = "bold 10px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(blk.short, cx + blk.x * scale, cy + blk.y * scale + 3.5);
+      }
+
+      for (let i = 0; i < state.poly.length; i++) {
+        const a = state.poly[i];
+        const bPt = state.poly[(i + 1) % state.poly.length];
+        const mx = cx + ((a.x + bPt.x) / 2) * scale;
+        const my = cy + ((a.y + bPt.y) / 2) * scale;
+        ctx.beginPath();
+        ctx.arc(mx, my, 6.5, 0, Math.PI * 2);
+        ctx.fillStyle = "#064E3B";
+        ctx.fill();
+        ctx.strokeStyle = "#10B981";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = "#34D399";
+        ctx.font = "bold 11px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("+", mx, my + 3.5);
+      }
+
+      state.poly.forEach((pt, i) => {
+        const sx = cx + pt.x * scale;
+        const sy = cy + pt.y * scale;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 8.5, 0, Math.PI * 2);
+        ctx.fillStyle = editorView.dragIdx === i ? "#FBBF24" : "#D97706";
+        ctx.fill();
+        ctx.strokeStyle = "#0C0E12";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      });
+    }
+
+    const edCanvas = document.getElementById('canvas-deck-editor');
+    function getCanvasXY(e) {
+      const rect = edCanvas.getBoundingClientRect();
+      const t = e.touches ? e.touches[0] : e;
+      return { x: t.clientX - rect.left, y: t.clientY - rect.top };
+    }
+
+    edCanvas.addEventListener('pointerdown', (e) => {
+      const pos = getCanvasXY(e);
+      const { scale, cx, cy } = editorView;
+
+      for (let i = 0; i < state.poly.length; i++) {
+        const sx = cx + state.poly[i].x * scale;
+        const sy = cy + state.poly[i].y * scale;
+        if (Math.hypot(pos.x - sx, pos.y - sy) < 20) {
+          const now = Date.now();
+          if (editorView.lastTapIdx === i && now - editorView.lastTapTime < 350 && state.poly.length > 3) {
+            delPoint(i);
+            return;
+          }
+          editorView.lastTapIdx = i;
+          editorView.lastTapTime = now;
+          editorView.dragIdx = i;
+          edCanvas.setPointerCapture(e.pointerId);
+          haptic();
+          return;
+        }
+      }
+
+      for (let i = 0; i < state.poly.length; i++) {
+        const a = state.poly[i], b = state.poly[(i + 1) % state.poly.length];
+        const mx = cx + ((a.x + b.x) / 2) * scale;
+        const my = cy + ((a.y + b.y) / 2) * scale;
+        if (Math.hypot(pos.x - mx, pos.y - my) < 16) {
+          state.poly.splice(i + 1, 0, { x: Math.round((a.x + b.x) / 2), y: Math.round((a.y + b.y) / 2) });
+          editorView.dragIdx = i + 1;
+          edCanvas.setPointerCapture(e.pointerId);
+          haptic();
+          updateAll();
+          return;
+        }
+      }
+
+      editorView.dragBat = true;
+      editorView.startMouse = pos;
+      editorView.startBat = { ...state.batPos };
+      edCanvas.setPointerCapture(e.pointerId);
+    });
+
+    edCanvas.addEventListener('pointermove', (e) => {
+      if (editorView.dragIdx === -1 && !editorView.dragBat) return;
+      const pos = getCanvasXY(e);
+      const snap = Math.max(1, +document.getElementById('snap-step').value || 5);
+
+      if (editorView.dragIdx !== -1) {
+        const rawX = (pos.x - editorView.cx) / editorView.scale;
+        const rawY = (pos.y - editorView.cy) / editorView.scale;
+        state.poly[editorView.dragIdx].x = Math.round(rawX / snap) * snap;
+        state.poly[editorView.dragIdx].y = Math.round(rawY / snap) * snap;
+        updateAll();
+      } else if (editorView.dragBat) {
+        const dx = (pos.x - editorView.startMouse.x) / editorView.scale;
+        const dy = (pos.y - editorView.startMouse.y) / editorView.scale;
+        state.batPos.x = Math.round((editorView.startBat.x + dx) / snap) * snap;
+        state.batPos.y = Math.round((editorView.startBat.y + dy) / snap) * snap;
+        document.getElementById('bat-x').value = state.batPos.x;
+        document.getElementById('bat-y').value = state.batPos.y;
+        updateAll();
+      }
+    });
+
+    edCanvas.addEventListener('pointerup', () => {
+      editorView.dragIdx = -1;
+      editorView.dragBat = false;
+    });
+
+    const wrap3D = document.getElementById('canvas-3d-wrap');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0C0E12);
+    const camera = new THREE.PerspectiveCamera(45, 1, 0.5, 500);
+    camera.position.set(42, 36, 46);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    wrap3D.appendChild(renderer.domElement);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+    const dl = new THREE.DirectionalLight(0xffffff, 1.15);
+    dl.position.set(30, 60, 40);
+    scene.add(dl);
+    const grid3D = new THREE.GridHelper(100, 20, 0x242C3A, 0x151A23);
+    grid3D.material.transparent = true;
+    grid3D.material.opacity = 0.45;
+    scene.add(grid3D);
+
+    const group3D = new THREE.Group();
+    scene.add(group3D);
+
+    window.draw3D = function () {
+      const m = getCalc();
+      disposeGroup(group3D);
+
+      if (state.layers.box && state.poly.length >= 3) {
+        const shape = new THREE.Shape();
+        state.poly.forEach((pt, i) => {
+          if (i === 0) shape.moveTo(pt.x * SCALE, -pt.y * SCALE);
+          else shape.lineTo(pt.x * SCALE, -pt.y * SCALE);
+        });
+        shape.closePath();
+
+        const extGeo = new THREE.ExtrudeGeometry(shape, { depth: Math.max(0.1, (m.boxH + m.spacerH) * SCALE), bevelEnabled: false });
+        extGeo.rotateX(-Math.PI / 2);
+
+        const col = m.fits ? 0x10B981 : 0xEF4444;
+        const mesh = new THREE.Mesh(extGeo, new THREE.MeshBasicMaterial({
+          color: col, transparent: true, opacity: 0.08, depthWrite: false, side: THREE.DoubleSide
+        }));
+        mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(extGeo), new THREE.LineBasicMaterial({ color: col })));
+        group3D.add(mesh);
+      }
+
+      const cellR = (m.dBase / 2) * SCALE;
+      const cellH = m.hBase * SCALE;
+      const cellGeo = new THREE.CylinderGeometry(cellR, cellR, cellH, 16);
+      const matOk = new THREE.MeshStandardMaterial({ color: m.chemKey === 'lifepo4' ? 0xD97706 : 0x10B981, roughness: 0.35 });
+      const matBad = new THREE.MeshStandardMaterial({ color: 0xEF4444, roughness: 0.3 });
+
+      for (let fl = 0; fl < state.floors; fl++) {
+        const y = (fl * (m.hBase + 3.0) + m.hBase / 2 + 2) * SCALE;
+        for (const cell of m.cells) {
+          const mesh = new THREE.Mesh(cellGeo, cell.ok ? matOk : matBad);
+          mesh.position.set(cell.cx * SCALE, y, cell.cy * SCALE);
+          group3D.add(mesh);
+        }
+      }
+
+      if (state.holders && state.layers.holders && m.cells.length > 0) {
+        let minCx = Infinity, maxCx = -Infinity, minCy = Infinity, maxCy = -Infinity;
+        for (const cl of m.cells) {
+          if (cl.cx < minCx) minCx = cl.cx;
+          if (cl.cx > maxCx) maxCx = cl.cx;
+          if (cl.cy < minCy) minCy = cl.cy;
+          if (cl.cy > maxCy) maxCy = cl.cy;
+        }
+        const hLen = (maxCx - minCx) + m.dBase + 2;
+        const hWid = (maxCy - minCy) + m.dBase + 2;
+        const hCx = (minCx + maxCx) / 2;
+        const hCy = (minCy + maxCy) / 2;
+
+        const hMat = new THREE.MeshStandardMaterial({ color: 0x1E293B });
+        const hGeo = new THREE.BoxGeometry(hLen * SCALE, 0.5, hWid * SCALE);
+        const bot = new THREE.Mesh(hGeo, hMat);
+        bot.position.set(hCx * SCALE, 0.25, hCy * SCALE);
+        const top = new THREE.Mesh(hGeo, hMat);
+        top.position.set(hCx * SCALE, m.cellsTopZ * SCALE, hCy * SCALE);
+        group3D.add(bot, top);
+      }
+
+      if (state.layers.nickel && !m.isAutoFilled) {
+        const nMat = new THREE.MeshStandardMaterial({ color: 0xCBD5E1, metalness: 0.85, roughness: 0.25 });
+        const stripLen = state.rot ? m.batL * 0.94 : m.batW * 0.94;
+        const sGeo = state.rot ? new THREE.BoxGeometry(stripLen * SCALE, 0.08, 0.7) : new THREE.BoxGeometry(0.7, 0.08, stripLen * SCALE);
+        const sCount = state.rot ? m.rows : m.cols;
+        for (let i = 0; i < sCount; i++) {
+          const st = new THREE.Mesh(sGeo, nMat);
+          const pos = -((sCount - 1) * m.stepX) / 2 + i * m.stepX;
+          if (state.rot) st.position.set(state.batPos.x * SCALE, (m.cellsTopZ + 0.6) * SCALE, (state.batPos.y + pos) * SCALE);
+          else st.position.set((state.batPos.x + pos) * SCALE, (m.cellsTopZ + 0.6) * SCALE, state.batPos.y * SCALE);
+          group3D.add(st);
+        }
+      }
+
+      // Отрисовка блоков: переключение между «3D визуализация» (детали, рёбра, разъёмы, наклейки)
+      // и «3D инженерный вид» (простые габаритные прямоугольники по точным размерам)
+      if (state.layers.elec) {
+        if (state.view3DStyle === 'visual') {
+          for (const blk of m.activeBlocks) {
+            group3D.add(createVisualBlockMesh(blk));
+          }
+        } else {
+          for (const blk of m.activeBlocks) {
+            const fp = getBlockFootprint(blk);
+            const bodyGeo = new THREE.BoxGeometry(fp.baseL * SCALE, blk.h * SCALE, fp.baseW * SCALE);
+            const bodyMesh = new THREE.Mesh(
+              bodyGeo,
+              new THREE.MeshStandardMaterial({ color: blk.color, roughness: 0.4, metalness: 0.2 })
+            );
+            bodyMesh.position.set(blk.x * SCALE, (blk.z + blk.h / 2) * SCALE, blk.y * SCALE);
+            bodyMesh.add(new THREE.LineSegments(
+              new THREE.EdgesGeometry(bodyGeo),
+              new THREE.LineBasicMaterial({ color: 0x94A3B8, transparent: true, opacity: 0.55 })
+            ));
+            group3D.add(bodyMesh);
+
+            if (fp.extraL > 0 || fp.extraW > 0) {
+              const padGeo = new THREE.BoxGeometry(fp.totalL * SCALE, blk.h * SCALE, fp.totalW * SCALE);
+              const padMesh = new THREE.Mesh(
+                padGeo,
+                new THREE.MeshBasicMaterial({
+                  color: 0xF59E0B,
+                  transparent: true,
+                  opacity: 0.10,
+                  depthWrite: false
+                })
+              );
+              padMesh.position.set(fp.cx * SCALE, (blk.z + blk.h / 2) * SCALE, fp.cy * SCALE);
+              padMesh.add(new THREE.LineSegments(
+                new THREE.EdgesGeometry(padGeo),
+                new THREE.LineBasicMaterial({ color: 0xF59E0B, transparent: true, opacity: 0.65 })
+              ));
+              group3D.add(padMesh);
+            }
+          }
+        }
+      }
+
+      if (state.layers.wires) {
+        const tubeR = Math.max(0.14, (m.wireSpec.odMm / 2) * SCALE);
+        const startX = (state.batPos.x + m.batL / 2) * SCALE;
+        const wy = (m.hBase * 0.7) * SCALE;
+
+        const ctrlTargets = [state.blocks.ctrl1, state.blocks.ctrl2].filter(c => c && c.enabled);
+        if (ctrlTargets.length === 0) ctrlTargets.push(null);
+
+        ctrlTargets.forEach((targetBlk, cIdx) => {
+          const fp = targetBlk ? getBlockFootprint(targetBlk) : null;
+          const endX = fp ? (fp.minX + 12) * SCALE : (startX + 6);
+          const endY = targetBlk ? (targetBlk.z + targetBlk.h * 0.45) * SCALE : (m.hBase * 0.5) * SCALE;
+          const endZ = targetBlk ? targetBlk.y * SCALE : 0;
+          const baseOffset = cIdx === 0 ? -12 : 12;
+
+          [-14, 14].forEach((oz, idx) => {
+            const curve = new THREE.CatmullRomCurve3([
+              new THREE.Vector3(startX, wy, (state.batPos.y + baseOffset + oz) * SCALE),
+              new THREE.Vector3((startX + endX) / 2, Math.max(wy, endY) + 1.2, (state.batPos.y + baseOffset + oz * 0.5) * SCALE),
+              new THREE.Vector3(endX, endY, endZ + (idx === 0 ? -1.4 : 1.4))
+            ]);
+            group3D.add(new THREE.Mesh(
+              new THREE.TubeGeometry(curve, 14, tubeR, 10, false),
+              new THREE.MeshStandardMaterial({ color: idx === 0 ? 0xEF4444 : 0x1E293B, roughness: 0.45 })
+            ));
+          });
+        });
+      }
+    };
+
+    window.addSnapshotToCompare = function () {
+      haptic();
+      const m = getCalc();
+      state.snapshots.unshift({
+        label: `${m.s}S${m.p}P (${state.presetName}, ${m.packType}, AWG ${m.powerAwg})`,
+        info: `${m.vNom}В • ${m.ah}А·ч • ${m.weightKg}кг • ${m.batL}×${m.batW}×${m.maxAssemblyH}мм`
+      });
+      state.snapshots = state.snapshots.slice(0, 5);
+      renderCompare();
+    };
+
+    function renderCompare() {
+      const box = document.getElementById('compare-list');
+      if (!state.snapshots.length) {
+        box.innerHTML = '<div class="step-item">Нажмите «+ Зафиксировать», чтобы сравнить варианты сборок</div>';
+        return;
+      }
+      box.innerHTML = state.snapshots.map(s => `<div class="step-item"><strong>${s.label}</strong><br><span class="mono">${s.info}</span></div>`).join('');
+    }
+
+    window.updateAll = function (skipBlocksRender = false) {
+      const m = getCalc();
+      const sVal = Math.max(1, Math.min(60, Number(state.s) || 20));
+      const pVal = Math.max(1, Math.min(30, Number(state.p) || 7));
+
+      document.getElementById('hdr-sub').textContent = `${sVal}S${pVal}P • ${m.total} шт. • ${state.presetName}`;
+      const fitEl = document.getElementById('hdr-fit');
+      fitEl.className = m.fits ? 'fit-pill ok' : 'fit-pill err';
+      document.getElementById('hdr-fit-text').textContent = m.fits
+        ? `Влезает ${m.realFit}/${m.total}`
+        : (!m.heightOk ? `H ${m.maxAssemblyH}>${Math.round(m.hEff)}` : (m.realFit < m.total ? `Влезло ${m.realFit}/${m.total}` : 'Проверь блоки'));
+
+      const statEl = document.getElementById('deck-fit-stat');
+      statEl.textContent = `${m.realFit} / ${m.total} внутри${m.isAutoFilled ? ' (авто)' : ''}`;
+      statEl.style.color = m.fits ? 'var(--accent)' : 'var(--err)';
+
+      const altWrap = document.getElementById('alt-builds-wrap');
+      const altList = document.getElementById('alt-builds-list');
+      if (m.realFit < m.total || !m.heightOk) {
+        const alts = getAlternativeBuilds(m);
+        document.getElementById('alt-builds-cap').textContent = `макс. ${m.maxPolyCapacity} шт.`;
+        if (alts.length > 0) {
+          altWrap.style.display = 'flex';
+          altList.innerHTML = alts.map(a => `
+            <div class="alt-build-item">
+              <div class="alt-build-info">
+                <div class="alt-build-title mono">${a.s}S${a.p}P • ${a.total} шт. <span style="color:var(--primary-bright); font-weight:600;">(${a.tag})</span></div>
+                <div class="alt-build-sub mono">${a.vNom} В • ${a.ah} А·ч • ${a.iNom} А • ${a.kw} кВт</div>
+              </div>
+              <button type="button" class="choice-btn accent-btn bcalc-btn-sm" onclick="applySuggestedBuild(${a.s}, ${a.p}, ${a.floors}, '${a.packType}')">
+                Применить
+              </button>
+            </div>
+          `).join('');
+        } else {
+          altWrap.style.display = 'flex';
+          altList.innerHTML = '<div class="step-item">Увеличьте габариты отсека или освободите место от блоков, чтобы разместить сборку.</div>';
+        }
+      } else {
+        altWrap.style.display = 'none';
+      }
+
+      document.getElementById('kpi-v').textContent = `${m.vNom} В`;
+      document.getElementById('kpi-v-sub').textContent = `${m.vMin}–${m.vMax} В`;
+      document.getElementById('kpi-ah').textContent = `${m.ah} А·ч`;
+      document.getElementById('kpi-wh').textContent = `${m.wh} Вт·ч`;
+      document.getElementById('kpi-a').textContent = `${m.iNom} А`;
+      document.getElementById('kpi-kw').textContent = `${m.kwNom} кВт`;
+
+      document.getElementById('ct-v').textContent = `${m.vNom} В`;
+      document.getElementById('ct-ah').textContent = `${m.ah} А·ч`;
+      document.getElementById('ct-a').textContent = `${m.iNom} А`;
+      document.getElementById('ct-dim').textContent = `${m.batL}×${m.batW} мм`;
+
+      document.getElementById('val-s').textContent = sVal;
+      document.getElementById('val-p').textContent = pVal;
+      document.getElementById('scheme-dim').textContent = `${m.batL} × ${m.batW} × ${m.batH} мм`;
+
+      document.getElementById('sum-sp').textContent = `${sVal}S${pVal}P (${m.total} шт.)`;
+      const sumFit = document.getElementById('sum-fit');
+      sumFit.textContent = `${m.realFit} из ${m.total} (${m.fits ? 'Да' : 'Нет'})`;
+      sumFit.style.color = m.fits ? 'var(--accent)' : 'var(--err)';
+
+      document.getElementById('sum-v').textContent = `${m.vMin} / ${m.vNom} / ${m.vMax} В`;
+      document.getElementById('sum-sag').textContent = `-${m.sagNom} В / -${m.sagPeak} В`;
+      document.getElementById('sum-uload').textContent = `${m.uLoadNom} В / ${m.uLoadPeak} В`;
+      document.getElementById('sum-amp').textContent = `${m.iNom} А / ${m.iPeak} А`;
+      document.getElementById('sum-bms').textContent = `от ${m.bmsA} А`;
+      document.getElementById('sum-bus').textContent = m.busDesc;
+      document.getElementById('sum-wire-cur').textContent = `AWG ${m.powerAwg} (${m.wireSpec.mm2} мм², до ${m.wireSpec.maxContA} А) / бал. AWG ${m.balAwg}`;
+      document.getElementById('sum-wire-rec').textContent = m.wireRec.parallelNote
+        ? m.wireRec.parallelNote
+        : `AWG ${m.wireRec.awg} (${m.wireRec.spec.mm2} мм², до ${m.wireRec.spec.maxContA} А)`;
+
+      document.getElementById('sum-dim').textContent = `${m.batL} × ${m.batW} × ${m.batH} мм`;
+      document.getElementById('sum-total-h').textContent = `${m.maxAssemblyH} мм (лимит ${Math.round(m.hEff)} мм)`;
+      document.getElementById('sum-weight').textContent = `${m.weightKg} кг`;
+      document.getElementById('sum-cost').textContent = `${m.cost} ₽`;
+
+      const wireBox = document.getElementById('wire-rec-box');
+      if (m.wireSpec.maxContA < m.iNom) {
+        wireBox.style.display = 'flex';
+        const recLabel = m.wireRec.parallelNote ? m.wireRec.parallelNote : `AWG ${m.wireRec.awg}`;
+        wireBox.innerHTML = `
+          <div>Рекомендация по проводам: выбран <strong>AWG ${m.powerAwg}</strong> (до ${m.wireSpec.maxContA} А) при токе сборки <strong>${m.iNom} А</strong>. Для снижения нагрева и просадки рекомендуется <strong>${recLabel}</strong>.</div>
+          ${m.powerAwg !== m.wireRec.awg ? `<button type="button" class="choice-btn accent-btn bcalc-btn-sm" onclick="applyRecommendedAwg(${m.wireRec.awg})">Поставить AWG ${m.wireRec.awg}</button>` : ''}
+        `;
+      } else {
+        wireBox.style.display = 'none';
+      }
+
+      const blkWarnBox = document.getElementById('blocks-warn-box');
+      if (m.blockIssues.length > 0) {
+        blkWarnBox.style.display = 'flex';
+        blkWarnBox.innerHTML = m.blockIssues.map(txt => `<div>• ${txt}</div>`).join('');
+      } else {
+        blkWarnBox.style.display = 'none';
+      }
+
+      const warnBox = document.getElementById('sag-warning-box');
+      if (m.peakBelowMin) {
+        warnBox.style.display = 'flex';
+        warnBox.textContent = `Внимание: при пиковом токе напряжение падает до ${m.uLoadPeak} В (≤ ${m.vMin} В) — возможна отсечка.`;
+      } else {
+        warnBox.style.display = 'none';
+      }
+
+      const loadPct = Math.max(10, +document.getElementById('sim-load-pct').value || 100);
+      const simI = +(m.iNom * (loadPct / 100)).toFixed(1);
+      const simSag = +(simI * ((m.rPack + m.rLoop) / 1000)).toFixed(2);
+      const simU = +Math.max(0, m.vNom - simSag).toFixed(1);
+      const simEff = m.vNom > 0 ? Math.max(0, Math.min(100, (simU / m.vNom) * 100)).toFixed(1) : "0.0";
+      const simKw = ((simU * simI) / 1000).toFixed(1);
+      const simHours = simI > 0 ? (m.ah / simI) : 0;
+      const simMins = Math.round(simHours * 60);
+
+      document.getElementById('sim-crate-lbl').textContent = `${(loadPct / 100).toFixed(1)}×Iном (${loadPct}%)`;
+      document.getElementById('sim-i').textContent = `${simI} А`;
+      document.getElementById('sim-u').textContent = `${simU} В`;
+      document.getElementById('sim-eff').textContent = `${simKw} кВт / ${simEff}%`;
+      document.getElementById('sim-time').textContent = `${simHours.toFixed(2)} ч (${simMins} мин)`;
+
+      document.getElementById('custom-chem-box').style.display = m.chemKey === 'custom' ? 'grid' : 'none';
+
+      renderPointsTable();
+      if (!skipBlocksRender) renderBlocksUI();
+      draw2D(m);
+      drawDeckEditor(m);
+      draw3D();
+    };
+
+    const byId = id => document.getElementById(id);
+    const configFields = [
+      'inp-size', 'inp-chem', 'inp-mah', 'inp-dcir', 'inp-amp-nom', 'inp-amp-peak',
+      'inp-weight', 'inp-price', 'inp-vmin', 'inp-vnom', 'inp-vmax', 'inp-pol-mode',
+      'inp-bus-mode', 'inp-awg-power', 'inp-awg-bal', 'inp-deck-preset', 'box-l',
+      'box-w', 'box-h', 'inp-spacer', 'inp-p1', 'inp-p2', 'sim-load-pct'
+    ].map(byId);
+    const configStatus = byId('config-status');
+    const maxConfigSize = 512 * 1024;
+
+    function buildExportPayload() {
+      const { snapshots, ...settings } = state;
+      return { version: 1, state: structuredClone(settings),
+        inputs: Object.fromEntries(configFields.map(field => [field.id, field.value])) };
+    }
+
+    const configDefaults = buildExportPayload().state;
+    function validConfig(payload) {
+      const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+      const matches = (value, template) => record(value) && Object.keys(value).length === Object.keys(template).length &&
+        Object.keys(template).every(key => Object.hasOwn(value, key));
+      const coordinate = value => Number.isFinite(value) && Math.abs(value) <= 10000;
+      const point = value => matches(value, {x:0, y:0}) && coordinate(value.x) && coordinate(value.y);
+      const count = (value, max) => Number.isInteger(value) && value >= 1 && value <= max;
+      if (payload?.version !== 1 || !record(payload.inputs)) return false;
+      const settings = payload.state;
+      if (!matches(settings, configDefaults) || !count(settings.s, 60) || !count(settings.p, 30) ||
+          ![1, 2].includes(settings.floors) || ![0, 1, 2, 3].includes(settings.stepPhase) ||
+          !['grid', 'hex'].includes(settings.packType) || !['visual', 'engineering'].includes(settings.view3DStyle) ||
+          typeof settings.shapeType !== 'string' || !Object.hasOwn(SHAPE_META, settings.shapeType) ||
+          !(settings.presetName === 'Своя ячейка' || Object.values(PRESETS).some(item => item.name === settings.presetName)) ||
+          !['holders', 'rot', 'autoFillPoly', 'avoidBlocks'].every(key => typeof settings[key] === 'boolean') ||
+          !matches(settings.layers, configDefaults.layers) || !Object.values(settings.layers).every(value => typeof value === 'boolean') ||
+          !point(settings.batPos) || !Array.isArray(settings.poly) || settings.poly.length < 3 ||
+          settings.poly.length > 512 || !settings.poly.every(point) || !matches(settings.blocks, configDefaults.blocks) ||
+          !record(settings.customPol) || !Object.entries(settings.customPol).every(([key, sign]) =>
+            /^-?[0-9]+_-?[0-9]+$/.test(key) && ['+', '-'].includes(sign))) return false;
+
+      const bounds = getPolyBounds(settings.poly);
+      if ((bounds.maxX - bounds.minX + 80) * (bounds.maxY - bounds.minY + 80) * settings.poly.length > 100000000) return false;
+      for (const [id, template] of Object.entries(configDefaults.blocks)) {
+        const block = settings.blocks[id];
+        if (!matches(block, template)) return false;
+        for (const [key, value] of Object.entries(block)) {
+          if (key === 'preset' && template.isController) {
+            if (typeof value !== 'string' || (value !== 'custom' && !Object.hasOwn(CONTROLLER_PRESETS, value))) return false;
+          } else if (['x','y','z','padL','padW','l','w','h'].includes(key)) {
+            if (!coordinate(value) || (['l','w','h'].includes(key) && value <= 0)) return false;
+          } else if (key === 'rotDeg') {
+            if (![0,90,180,270].includes(value)) return false;
+          } else if (['enabled','useWirePad'].includes(key)) {
+            if (typeof value !== 'boolean') return false;
+          } else if (value !== template[key]) return false;
+        }
+      }
+      return configFields.every(field => {
+        const value = payload.inputs[field.id];
+        if (typeof value !== 'string') return false;
+        if (field.options) return Array.from(field.options).some(option => option.value === value);
+        const probe = field.cloneNode();
+        probe.value = value;
+        return probe.value === value && (value === '' || Number.isFinite(probe.valueAsNumber));
+      });
+    }
+
+    function restoreConfig({state: settings, inputs}) {
+      Object.assign(state, settings);
+      for (const field of configFields) field.value = inputs[field.id];
+      byId('bat-x').value = state.batPos.x;
+      byId('bat-y').value = state.batPos.y;
+      byId('chk-autofill-poly').checked = state.autoFillPoly;
+      byId('chk-avoid-blocks').checked = state.avoidBlocks;
+      for (const [layer, checked] of Object.entries(state.layers)) {
+        document.querySelector('input[onchange^="state.layers.' + layer + '="]').checked = checked;
+      }
+      const preset = Object.keys(PRESETS).find(key => PRESETS[key].name === state.presetName);
+      const groups = {
+        'pre-': preset, 'shp-': state.shapeType, 'bstep-': state.stepPhase,
+        'btn-fl-': state.floors, 'btn-pack-': state.packType, 'btn-rot-': state.rot ? 90 : 0,
+        'btn-hold-': state.holders ? 'yes' : 'no',
+        'btn-3d-mode-': state.view3DStyle === 'visual' ? 'visual' : 'eng'
+      };
+      for (const [prefix, selected] of Object.entries(groups)) {
+        document.querySelectorAll('[id^="' + prefix + '"]').forEach(button =>
+          button.classList.toggle('active', button.id === prefix + selected));
+      }
+      const meta = SHAPE_META[state.shapeType];
+      byId('deck-shape-name').textContent = meta.title;
+      byId('shape-params').style.display = meta.params ? 'grid' : 'none';
+      if (meta.params) {
+        byId('lbl-p1').textContent = meta.l1;
+        byId('lbl-p2').textContent = meta.l2;
+      }
+      const deck = DECK_PRESETS[inputs['inp-deck-preset']];
+      const note = byId('deck-preset-note');
+      note.style.display = deck ? 'block' : 'none';
+      note.textContent = deck ? deck.name + ': ' + deck.note : '';
+      updateAll();
+    }
+
+    function applyImportedPayload(rawData) {
+      configStatus.textContent = '';
+      if (rawData.length > maxConfigSize) return alert('Код сборки слишком большой.');
+      let payload;
+      try { payload = JSON.parse(rawData.trim()); }
+      catch { return alert('Не удалось прочитать JSON. Проверьте файл или вставьте код целиком.'); }
+      if (!validConfig(payload)) return alert('Неверный формат сборки. Проверьте параметры и версию файла.');
+      const previous = buildExportPayload();
+      try {
+        restoreConfig(payload);
+        configStatus.textContent = 'Сборка загружена: ' + state.s + 'S' + state.p + 'P';
+        haptic();
+      } catch {
+        restoreConfig(previous);
+        alert('Не удалось применить сборку. Прежние настройки восстановлены.');
+      }
+    }
+
+    byId('config-save').onclick = () => {
+      const file = new Blob([JSON.stringify(buildExportPayload())], {type:'application/json'});
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(file);
+      link.download = 'akb_' + state.s + 's' + state.p + 'p.json';
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+    };
+    const configFile = byId('config-file');
+    byId('config-load').onclick = () => configFile.click();
+    configFile.onchange = async () => {
+      const file = configFile.files[0];
+      configFile.value = '';
+      if (!file) return;
+      if (file.size > maxConfigSize) return alert('Выберите JSON-файл сборки до 512 КБ.');
+      try { applyImportedPayload(await file.text()); }
+      catch { alert('Не удалось прочитать файл сборки.'); }
+    };
+    let copyTimer;
+    const copyButton = byId('config-copy');
+    copyButton.onclick = async () => {
+      const code = JSON.stringify(buildExportPayload());
+      try { await navigator.clipboard.writeText(code); }
+      catch { return prompt('Скопируйте код сборки вручную:', code); }
+      haptic();
+      copyButton.textContent = 'Скопировано!';
+      clearTimeout(copyTimer);
+      copyTimer = setTimeout(() => { copyButton.textContent = 'Скопировать код'; }, 2000);
+    };
+    byId('config-paste').onclick = () => {
+      const code = prompt('Вставьте код сборки:');
+      if (code !== null) applyImportedPayload(code);
+    };
+
+    window.selectPreset = function (key) {
+      haptic();
+      const p = PRESETS[key];
+      if (!p) return;
+      state.presetName = p.name;
+      document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('pre-' + key)?.classList.add('active');
+      document.getElementById('inp-size').value = p.size;
+      document.getElementById('inp-chem').value = p.chem;
+      document.getElementById('inp-mah').value = p.mah;
+      document.getElementById('inp-amp-nom').value = p.ampNom;
+      document.getElementById('inp-amp-peak').value = p.ampPeak;
+      document.getElementById('inp-dcir').value = p.dcir;
+      document.getElementById('inp-weight').value = p.weight;
+      document.getElementById('inp-price').value = p.price;
+      updateAll();
+    };
+
+    window.onCellInput = function () {
+      state.presetName = "Своя ячейка";
+      document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+      updateAll();
+    };
+
+    window.stepSP = function (k, d) {
+      haptic();
+      const maxVal = k === 's' ? 60 : 30;
+      state[k] = Math.max(1, Math.min(maxVal, (Number(state[k]) || 1) + d));
+      updateAll();
+    };
+
+    window.setHolders = function (v) {
+      haptic();
+      state.holders = v;
+      document.getElementById('btn-hold-yes').classList.toggle('active', v);
+      document.getElementById('btn-hold-no').classList.toggle('active', !v);
+      updateAll();
+    };
+
+    window.setPackType = function (t) {
+      haptic();
+      state.packType = t === 'hex' ? 'hex' : 'grid';
+      document.getElementById('btn-pack-grid').classList.toggle('active', state.packType === 'grid');
+      document.getElementById('btn-pack-hex').classList.toggle('active', state.packType === 'hex');
+      updateAll();
+    };
+
+    window.setRot = function (v) {
+      haptic();
+      state.rot = v;
+      document.getElementById('btn-rot-0').classList.toggle('active', !v);
+      document.getElementById('btn-rot-90').classList.toggle('active', v);
+      updateAll();
+    };
+
+    window.setFloors = function (v) {
+      haptic();
+      state.floors = v === 2 ? 2 : 1;
+      document.getElementById('btn-fl-1').classList.toggle('active', state.floors === 1);
+      document.getElementById('btn-fl-2').classList.toggle('active', state.floors === 2);
+      updateAll();
+    };
+
+    window.switchSection = function (id, el) {
+      haptic();
+      document.querySelectorAll('.bcalc-nav-btn').forEach(n => n.classList.remove('active'));
+      document.querySelectorAll('.main').forEach(m => m.classList.remove('active'));
+      el.classList.add('active');
+      document.getElementById('sec-' + id).classList.add('active');
+
+      const header = document.getElementById('main-header');
+      header.classList.toggle('compact', id === '3d');
+
+      if (id === 'build') draw2D(getCalc());
+      if (id === 'deck') {
+        renderBlocksUI();
+        drawDeckEditor(getCalc());
+      }
+      if (id === '3d') {
+        renderBlocksUI();
+        requestAnimationFrame(() => {
+          const r = wrap3D.getBoundingClientRect();
+          if (r.width > 0 && r.height > 0) {
+            camera.aspect = r.width / r.height;
+            camera.updateProjectionMatrix();
+            renderer.setSize(r.width, r.height);
+          }
+          draw3D();
+        });
+      }
+    };
+
+    window.setCam = function (v) {
+      haptic();
+      controls.target.set(0, 4, 0);
+      if (v === 'iso')  camera.position.set(42, 36, 46);
+      if (v === 'top')  camera.position.set(0, 72, 0.1);
+      if (v === 'side') camera.position.set(0, 8, 65);
+    };
+
+    window.addEventListener('resize', () => {
+      const activeSec = document.querySelector('.main.active')?.id;
+      if (activeSec === 'sec-build') draw2D(getCalc());
+      if (activeSec === 'sec-deck') drawDeckEditor(getCalc());
+      if (activeSec === 'sec-3d') {
+        const r = wrap3D.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) {
+          camera.aspect = r.width / r.height;
+          camera.updateProjectionMatrix();
+          renderer.setSize(r.width, r.height);
+        }
+      }
+    });
+
+    updateAll();
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>

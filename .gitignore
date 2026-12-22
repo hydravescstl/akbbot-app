@@ -1,0 +1,15 @@
+node_modules/
+dist/
+src-tauri/target/
+rust-thermal/target/
+public/thermal-wasm/
+*.apk
+*.exe
+*.msi
+.env
+.env.*
+*.jks
+*.keystore
+*.p12
+src-tauri/gen/android/app/release-signing.properties
+src-tauri/gen/android/

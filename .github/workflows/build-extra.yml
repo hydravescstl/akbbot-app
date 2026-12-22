@@ -1,0 +1,65 @@
+name: Extra platform builds
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install Linux dependencies
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf build-essential curl wget file libxdo-dev libssl-dev
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - run: rustup target add wasm32-unknown-unknown
+      - run: cargo install wasm-bindgen-cli --version 0.2.100 --locked
+      - run: npm ci
+      - name: Build thermal WASM
+        shell: bash
+        run: |
+          cargo build --manifest-path rust-thermal/Cargo.toml --target wasm32-unknown-unknown --release
+          wasm-bindgen rust-thermal/target/wasm32-unknown-unknown/release/rust_thermal.wasm --target web --out-dir public/thermal-wasm --out-name rust_thermal
+      - run: npx tauri build --bundles appimage,deb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-x64
+          path: |
+            src-tauri/target/release/bundle/appimage/*.AppImage
+            src-tauri/target/release/bundle/deb/*.deb
+          if-no-files-found: error
+
+  build-windows-arm64:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-pc-windows-msvc,wasm32-unknown-unknown
+      - run: cargo install wasm-bindgen-cli --version 0.2.100 --locked
+      - run: npm ci
+      - name: Build thermal WASM
+        shell: pwsh
+        run: |
+          cargo build --manifest-path rust-thermal/Cargo.toml --target wasm32-unknown-unknown --release
+          wasm-bindgen rust-thermal/target/wasm32-unknown-unknown/release/rust_thermal.wasm --target web --out-dir public/thermal-wasm --out-name rust_thermal
+      - run: npx tauri build --target aarch64-pc-windows-msvc --bundles nsis,msi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-arm64
+          path: |
+            src-tauri/target/aarch64-pc-windows-msvc/release/bundle/nsis/*.exe
+            src-tauri/target/aarch64-pc-windows-msvc/release/bundle/msi/*.msi
+          if-no-files-found: error

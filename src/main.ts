@@ -1,0 +1,1 @@
+import "./ui/style.css"; import {start} from "./ui/legacy-ui"; start();

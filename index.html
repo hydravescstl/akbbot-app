@@ -1,0 +1,586 @@
+<!-- index v6: добавлен экспорт и импорт сборки (.json и код конфигурации) -->
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <style>html,body{background:#0C0E12!important;color:#F1F5F9;margin:0}</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Конфигуратор АКБ</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Onest:wght@500;600;700&display=swap" rel="stylesheet">
+  
+  
+</head>
+<body>
+
+  <div class="header" id="main-header">
+    <div class="header-top">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="24" height="24" class="icon" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        </div>
+        <div class="brand-copy">
+          <div class="brand-title">Конфигуратор АКБ</div>
+          <div class="brand-meta">
+            <div class="brand-sub mono" id="hdr-sub">20S7P • 140 шт. • EVE 50PL</div>
+            <a href="https://t.me/codex484" class="author-link mono" onclick="return openAuthorTg(event)">• @codex484</a>
+          </div>
+        </div>
+      </div>
+      <div class="fit-pill ok" id="hdr-fit">
+        <span class="fit-dot"></span>
+        <span class="mono" id="hdr-fit-text">Влезает 140/140</span>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-box">
+        <div class="kpi-label">Напряжение</div>
+        <div class="kpi-val mono" id="kpi-v">72.0 В</div>
+        <div class="kpi-sub mono" id="kpi-v-sub">60.0–84.0 В</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">Ёмкость</div>
+        <div class="kpi-val accent mono" id="kpi-ah">35.0 А·ч</div>
+        <div class="kpi-sub mono" id="kpi-wh">2520 Вт·ч</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">Ток и мощность</div>
+        <div class="kpi-val primary mono" id="kpi-a">350 А</div>
+        <div class="kpi-sub mono" id="kpi-kw">25.2 кВт</div>
+      </div>
+    </div>
+
+    <div class="compact-telemetry mono">
+      <span class="ct-item">U: <strong id="ct-v">72.0 В</strong></span>
+      <span class="ct-item">C: <strong class="accent" id="ct-ah">35.0 А·ч</strong></span>
+      <span class="ct-item">I: <strong class="primary" id="ct-a">350 А</strong></span>
+      <span class="ct-item"><strong id="ct-dim">452×160 мм</strong></span>
+    </div>
+  </div>
+
+  <!-- РАЗДЕЛ 1: ЯЧЕЙКИ -->
+  <div id="sec-cells" class="main active">
+    <div class="panel-card">
+      <div class="sec-head">
+        <span class="sec-title">База ячеек (пресеты)</span>
+        <span class="sec-hint">Нажмите для выбора</span>
+      </div>
+      <div class="presets-grid">
+        <button type="button" class="preset-btn active" id="pre-eve50pl" onclick="selectPreset('eve50pl')">
+          <div class="preset-name">EVE 50PL</div>
+          <div class="preset-desc mono">21700 • 5000 мАч • 50/80A • 10мОм</div>
+        </button>
+        <button type="button" class="preset-btn" id="pre-eve40PL" onclick="selectPreset('eve40PL')">
+          <div class="preset-name">EVE 40PL</div>
+          <div class="preset-desc mono">21700 • 4000 мАч • 60/90A • 8мОм</div>
+        </button>
+        <button type="button" class="preset-btn" id="pre-p45b" onclick="selectPreset('p45b')">
+          <div class="preset-name">Molicel P45B</div>
+          <div class="preset-desc mono">21700 • 4500 мАч • 45/60A • 11мОм</div>
+        </button>
+        <button type="button" class="preset-btn" id="pre-50s" onclick="selectPreset('50s')">
+          <div class="preset-name">Samsung 50S</div>
+          <div class="preset-desc mono">21700 • 5000 мАч • 25/45A • 18мОм</div>
+        </button>
+        <button type="button" class="preset-btn" id="pre-vtc6" onclick="selectPreset('vtc6')">
+          <div class="preset-name">Sony VTC6</div>
+          <div class="preset-desc mono">18650 • 3000 мАч • 20/30A • 16мОм</div>
+        </button>
+        <button type="button" class="preset-btn" id="pre-lfp32700" onclick="selectPreset('lfp32700')">
+          <div class="preset-name">LiFePO4 32700</div>
+          <div class="preset-desc mono">32700 • 6000 мАч • 30/50A • 12мОм</div>
+        </button>
+      </div>
+    </div>
+
+    <div class="panel-card">
+      <div class="sec-title">Параметры ячейки и химии</div>
+      <div class="form-grid">
+        <div class="field">
+          <label>Типоразмер</label>
+          <select id="inp-size" onchange="onCellInput()">
+            <option value="21700">21700 (21.25×70 мм)</option>
+            <option value="18650">18650 (18.4×65 мм)</option>
+            <option value="32700">32700 (32.2×70 мм)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Химия элементов</label>
+          <select id="inp-chem" onchange="onCellInput()">
+            <option value="liion">Li-Ion (3.0–4.2 В)</option>
+            <option value="lifepo4">LiFePO4 (2.5–3.65 В)</option>
+            <option value="custom">Своё напряжение</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Ёмкость (мАч)</label>
+          <input type="number" id="inp-mah" value="5000" onchange="onCellInput()" />
+        </div>
+        <div class="field">
+          <label>DCIR 1 ячейки (мОм)</label>
+          <input type="number" id="inp-dcir" value="10" step="0.5" onchange="onCellInput()" />
+        </div>
+        <div class="field">
+          <label>Ток ном. I_nom (А)</label>
+          <input type="number" id="inp-amp-nom" value="50" onchange="onCellInput()" />
+        </div>
+        <div class="field">
+          <label>Ток пик. I_peak (А)</label>
+          <input type="number" id="inp-amp-peak" value="80" onchange="onCellInput()" />
+        </div>
+        <div class="field">
+          <label>Вес 1 ячейки (г)</label>
+          <input type="number" id="inp-weight" value="70" onchange="onCellInput()" />
+        </div>
+        <div class="field">
+          <label>Цена 1 банки (₽)</label>
+          <input type="number" id="inp-price" value="450" onchange="onCellInput()" />
+        </div>
+      </div>
+
+      <div id="custom-chem-box" class="form-grid-3" style="display:none;">
+        <div class="field">
+          <label>Мин (В)</label>
+          <input type="number" id="inp-vmin" value="3.0" step="0.05" onchange="onCellInput()" />
+        </div>
+        <div class="field">
+          <label>Ном (В)</label>
+          <input type="number" id="inp-vnom" value="3.6" step="0.05" onchange="onCellInput()" />
+        </div>
+        <div class="field">
+          <label>Макс (В)</label>
+          <input type="number" id="inp-vmax" value="4.2" step="0.05" onchange="onCellInput()" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- РАЗДЕЛ 2: СБОРКА S×P -->
+  <div id="sec-build" class="main">
+    <div class="panel-card">
+      <div class="sec-title">Конфигурация S × P (1..60 / 1..30)</div>
+      <div class="form-grid">
+        <div class="field">
+          <label>Последовательно (S)</label>
+          <div class="stepper-box">
+            <button type="button" class="step-btn" onclick="stepSP('s', -1)"><svg width="24" height="24" class="icon" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+            <span class="step-val mono" id="val-s">20</span>
+            <button type="button" class="step-btn" onclick="stepSP('s', 1)"><svg width="24" height="24" class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Параллельно (P)</label>
+          <div class="stepper-box">
+            <button type="button" class="step-btn" onclick="stepSP('p', -1)"><svg width="24" height="24" class="icon" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+            <span class="step-val mono" id="val-p">7</span>
+            <button type="button" class="step-btn" onclick="stepSP('p', 1)"><svg width="24" height="24" class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-card">
+      <div class="sec-title">Компоновка, этажность, шины и провода</div>
+      <div class="toggle-row">
+        <button type="button" class="choice-btn active" id="btn-pack-grid" onclick="setPackType('grid')">Сетка (grid)</button>
+        <button type="button" class="choice-btn" id="btn-pack-hex" onclick="setPackType('hex')">Соты (hex)</button>
+      </div>
+      <div class="toggle-row">
+        <button type="button" class="choice-btn active" id="btn-hold-yes" onclick="setHolders(true)">С холдерами</button>
+        <button type="button" class="choice-btn" id="btn-hold-no" onclick="setHolders(false)">Без холдеров</button>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label>Этажность</label>
+          <div class="toggle-row">
+            <button type="button" class="choice-btn active" id="btn-fl-1" onclick="setFloors(1)">1 этаж</button>
+            <button type="button" class="choice-btn" id="btn-fl-2" onclick="setFloors(2)">2 этажа</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Поворот</label>
+          <div class="toggle-row">
+            <button type="button" class="choice-btn active" id="btn-rot-0" onclick="setRot(false)">0°</button>
+            <button type="button" class="choice-btn" id="btn-rot-90" onclick="setRot(true)">90°</button>
+          </div>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label>Схема полярностей</label>
+          <select id="inp-pol-mode" onchange="updateAll()">
+            <option value="alt">Чередование (+ - + -)</option>
+            <option value="zigzag">Зигзаг (++ -- ++ --)</option>
+            <option value="meander">Змейка / меандр</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Тип шины / ленты</label>
+          <select id="inp-bus-mode" onchange="updateAll()">
+            <option value="auto">Авто по току (150 А)</option>
+            <option value="sandwich">Сэндвич Cu+Ni</option>
+            <option value="nickel">Никелевая лента 0.2</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label>Силовой провод (AWG)</label>
+          <select id="inp-awg-power" onchange="updateAll()">
+            <option value="22">AWG 22 (0.33 мм² • до 7 А)</option>
+            <option value="20">AWG 20 (0.52 мм² • до 11 А)</option>
+            <option value="18">AWG 18 (0.82 мм² • до 16 А)</option>
+            <option value="16">AWG 16 (1.31 мм² • до 22 А)</option>
+            <option value="14">AWG 14 (2.08 мм² • до 32 А)</option>
+            <option value="12">AWG 12 (3.31 мм² • до 45 А)</option>
+            <option value="10">AWG 10 (5.26 мм² • до 65 А)</option>
+            <option value="8" selected>AWG 8 (8.37 мм² • до 95 А)</option>
+            <option value="6">AWG 6 (13.3 мм² • до 135 А)</option>
+            <option value="4">AWG 4 (21.2 мм² • до 185 А)</option>
+            <option value="2">AWG 2 (33.6 мм² • до 250 А)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Балансировочный провод</label>
+          <select id="inp-awg-bal" onchange="updateAll()">
+            <option value="22" selected>AWG 22 (стандарт BMS)</option>
+            <option value="20">AWG 20 (усиленный)</option>
+            <option value="18">AWG 18 (длинный шлейф)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-card">
+      <div class="sec-head">
+        <span class="sec-title">Схема укладки и полярности</span>
+        <span class="sec-hint mono" id="scheme-dim" style="color:var(--accent)">452 × 160 × 75 мм</span>
+      </div>
+      <div class="scheme-wrap">
+        <canvas id="canvas-2d"></canvas>
+        <div class="scheme-note">Клик по ячейке меняет её полярность вручную (+ / −); красным подсвечен выход за контур</div>
+      </div>
+      <div class="toggle-row">
+        <button type="button" class="choice-btn" onclick="resetCustomPolarity()">Сброс полярностей</button>
+        <button type="button" class="choice-btn" id="btn-step-toggle" onclick="toggleBuildSteps()">Пошаговая сборка</button>
+      </div>
+      <div id="build-steps-panel" class="step-list" style="display:none;">
+        <div class="step-item active" id="bstep-0">1. Калибровка ячеек и проверка DCIR / ёмкости</div>
+        <div class="step-item" id="bstep-1">2. Установка в холдеры / компоновка (сетка или соты)</div>
+        <div class="step-item" id="bstep-2">3. Точечная сварка шин и балансировочных выводов B0..Bn</div>
+        <div class="step-item" id="bstep-3">4. Подключение BMS, силовых выводов и примерка в корпус</div>
+        <div class="toggle-row">
+          <button type="button" class="choice-btn" onclick="stepBuildPhase(-1)">◀ Назад</button>
+          <button type="button" class="choice-btn" onclick="stepBuildPhase(1)">Вперёд ▶</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- РАЗДЕЛ 3: ДЕКА / БОКС -->
+  <div id="sec-deck" class="main">
+    <div class="panel-card">
+      <div class="sec-head">
+        <span class="sec-title">Пресет корпуса Kugoo / KuKirin</span>
+        <span class="sec-hint">Автозаполнение L×W×H</span>
+      </div>
+      <div class="field">
+        <select id="inp-deck-preset" onchange="applyDeckPreset(this.value)">
+          <option value="custom">— Свой корпус (вручную) —</option>
+          <optgroup label="Серия Kugoo M4 / M5 / Max Speed">
+            <option value="m4_2019">Kugoo M4 / M4 Pro (2018–2019, узкая: 505×115×61 мм)</option>
+            <option value="m4_pro_2020">Kugoo M4 Pro 2020+ / M4 Pro Max (515×114×60 мм)</option>
+            <option value="max_speed_13">Kugoo Max Speed 13Ah (450×134×75 мм)</option>
+            <option value="max_speed_11">Kugoo Max Speed 11Ah (400×134×75 мм)</option>
+            <option value="m5_pro">Kugoo M5 / Kirin M5 Pro (440×142×74 мм)</option>
+          </optgroup>
+          <optgroup label="Полноприводные G-Booster / G1 / G2">
+            <option value="g_booster">Kugoo G-Booster (2 мотора: 450×150×72 мм)</option>
+            <option value="g1_zero10x">Kugoo Kirin G1 / Zero 10X (475×135×60 мм)</option>
+            <option value="g2_pro">KuKirin G2 Pro 2022–2024 (490×126×54 мм)</option>
+            <option value="g2_2025">KuKirin G2 2025 без упоров (450×150×75 мм)</option>
+            <option value="g2_max">KuKirin G2 Max 1000W (445×148×74 мм)</option>
+            <option value="g2_master">KuKirin G2 Master 2×1000W (470×148×74 мм)</option>
+          </optgroup>
+          <optgroup label="Серия KuKirin G3 / G4">
+            <option value="g3">KuKirin G3 1200W (405×140×72 мм)</option>
+            <option value="g3_pro_case">KuKirin G3 Pro — съёмный кейс (335×168×75 мм)</option>
+            <option value="g3_pro_full">KuKirin G3 Pro — вся дека (475×172×76 мм)</option>
+            <option value="g4">KuKirin G4 2000W (470×150×74 мм)</option>
+            <option value="g4_max_case">KuKirin G4 Max — съёмный кейс (375×178×80 мм)</option>
+            <option value="g4_max_full">KuKirin G4 Max — вся дека (540×195×85 мм)</option>
+          </optgroup>
+          <optgroup label="Компактные, тубусные и курьерские (S3 / HX / C1 / V1 / V3)">
+            <option value="s3">Kugoo S3 / S3 Pro канал (385×75×43 мм)</option>
+            <option value="hx_tube">Kugoo HX / X7 тубус в стойке (Ø47×380 мм)</option>
+            <option value="hx_pro_tube">Kugoo HX Pro / X8 тубус в стойке (Ø56×520 мм)</option>
+            <option value="c1">Kugoo C1 / C1 Pro (370×145×48 мм)</option>
+            <option value="v1">Kugoo V1 / V1 Pro рама (310×80×75 мм)</option>
+            <option value="v3_pro">Kugoo Kirin V3 Pro кейс (415×122×80 мм)</option>
+          </optgroup>
+        </select>
+      </div>
+      <div id="deck-preset-note" class="axis-legend" style="display:none;"></div>
+    </div>
+
+    <div class="panel-card">
+      <div class="sec-head">
+        <span class="sec-title">Форма отсека и корпуса</span>
+        <span class="sec-hint" id="deck-shape-name">Прямоугольник</span>
+      </div>
+      <div class="shape-grid">
+        <button type="button" class="choice-btn active" id="shp-rect" onclick="applyShape('rect')">Бокс</button>
+        <button type="button" class="choice-btn" id="shp-trap" onclick="applyShape('trap')">Трапеция</button>
+        <button type="button" class="choice-btn" id="shp-circle" onclick="applyShape('circle')">Круг / тубус</button>
+        <button type="button" class="choice-btn" id="shp-tri" onclick="applyShape('tri')">Треугольник рамы</button>
+        <button type="button" class="choice-btn" id="shp-notch" onclick="applyShape('notch')">Вырез спереди</button>
+        <button type="button" class="choice-btn" id="shp-lshape" onclick="applyShape('lshape')">Г-образная</button>
+      </div>
+
+      <div class="form-grid-3">
+        <div class="field">
+          <label>Длина L (мм)</label>
+          <input type="number" id="box-l" value="510" step="5" onchange="rebuildPresetShape()" />
+        </div>
+        <div class="field">
+          <label>Ширина W (мм)</label>
+          <input type="number" id="box-w" value="220" step="5" onchange="rebuildPresetShape()" />
+        </div>
+        <div class="field">
+          <label>Высота H (мм)</label>
+          <input type="number" id="box-h" value="80" step="5" onchange="updateAll()" />
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label>Проставка H (мм)</label>
+          <input type="number" id="inp-spacer" value="0" step="5" onchange="updateAll()" />
+        </div>
+        <div class="field">
+          <label>Автоподбор макс. P</label>
+          <button type="button" class="choice-btn accent-btn" onclick="autoFitMaxP()">Подобрать P</button>
+        </div>
+      </div>
+
+      <div id="shape-params" class="form-grid" style="display:none;">
+        <div class="field">
+          <label id="lbl-p1">Параметр 1</label>
+          <input type="number" id="inp-p1" value="140" step="5" onchange="rebuildPresetShape()" />
+        </div>
+        <div class="field">
+          <label id="lbl-p2">Параметр 2</label>
+          <input type="number" id="inp-p2" value="180" step="5" onchange="rebuildPresetShape()" />
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-card">
+      <div class="sec-head">
+        <span class="sec-title">Контур и примерка банок</span>
+        <span class="sec-hint mono" id="deck-fit-stat" style="color:var(--accent)">140 / 140 внутри</span>
+      </div>
+      <div class="scheme-wrap">
+        <canvas id="canvas-deck-editor"></canvas>
+        <div class="scheme-note">Тяните углы, жмите «+» на грани, двойной тап по углу (&gt;3 вершин) — удалить</div>
+      </div>
+
+      <label class="summary-row" style="padding: 4px 0; min-height: 36px;">
+        <span class="row-label">Автозаполнение контура при нехватке места</span>
+        <input type="checkbox" id="chk-autofill-poly" checked onchange="state.autoFillPoly=this.checked; updateAll();" />
+      </label>
+
+      <label class="summary-row" style="padding: 4px 0; min-height: 36px;">
+        <span class="row-label">Обходить блоки внутри деки при автоукладке</span>
+        <input type="checkbox" id="chk-avoid-blocks" checked onchange="state.avoidBlocks=this.checked; updateAll();" />
+      </label>
+
+      <div id="alt-builds-wrap" class="alt-build-card" style="display:none;">
+        <div class="sec-head">
+          <span class="sec-title" style="color:var(--accent-bright)">Подходящие сборки под этот отсек</span>
+          <span class="sec-hint mono" id="alt-builds-cap">макс. 0 шт.</span>
+        </div>
+        <div id="alt-builds-list" class="step-list"></div>
+      </div>
+
+      <div class="toggle-row">
+        <button type="button" class="choice-btn accent-btn" onclick="autoCenterBattery()">По центру</button>
+        <button type="button" class="choice-btn" onclick="setRot(!state.rot)">Повернуть 90°</button>
+      </div>
+
+      <div class="form-grid-3">
+        <div class="field">
+          <label>Сдвиг X (мм)</label>
+          <input type="number" id="bat-x" value="-35" step="5" onchange="state.batPos.x=+this.value; updateAll();" />
+        </div>
+        <div class="field">
+          <label>Сдвиг Y (мм)</label>
+          <input type="number" id="bat-y" value="0" step="5" onchange="state.batPos.y=+this.value; updateAll();" />
+        </div>
+        <div class="field">
+          <label>Шаг сетки</label>
+          <select id="snap-step">
+            <option value="5">5 мм</option>
+            <option value="1">1 мм</option>
+            <option value="10">10 мм</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <details class="coords-spoiler">
+      <summary>
+        <span class="sec-title">Точные координаты контура (X, Y)</span>
+        <span class="sec-hint">Развернуть</span>
+      </summary>
+      <div class="spoiler-body">
+        <button type="button" class="choice-btn" onclick="addMidPoint()">+ Добавить угол на длинной грани</button>
+        <div class="pts-list" id="pts-list"></div>
+      </div>
+    </details>
+
+    <div class="panel-card">
+      <div class="sec-head">
+        <span class="sec-title">Блоки: Контроллеры, BMS и DC-DC</span>
+        <span class="sec-hint">Размеры, поворот и X/Y/Z</span>
+      </div>
+      <div class="axis-legend">
+        <strong>Обозначение координат:</strong> <strong>X</strong> — длина (вдоль деки, ±мм от центра), <strong>Y</strong> — ширина (поперёк деки, ±мм), <strong>Z</strong> — высота (от дна деки вверх, мм).
+      </div>
+      <div id="blocks-editor-deck" class="step-list"></div>
+    </div>
+  </div>
+
+  <!-- РАЗДЕЛ 4: ИТОГИ + СИМУЛЯЦИЯ + СРАВНЕНИЕ -->
+  <div id="sec-summary" class="main">
+    <div class="panel-card">
+      <div class="sec-title">Спецификация, просадка и масса</div>
+      <div class="summary-row"><span style="color:var(--text-secondary)">Конфигурация:</span><strong class="mono" id="sum-sp">20S7P (140 шт.)</strong></div>
+      <div class="summary-row"><span style="color:var(--text-secondary)">Вписывание:</span><strong class="mono" id="sum-fit" style="color:var(--accent)">140 из 140 (Да)</strong></div>
+      <div class="summary-row"><span style="color:var(--text-secondary)">Напряжение ХХ:</span><strong class="mono" id="sum-v">60.0 / 72.0 / 84.0 В</strong></div>
+      <div class="summary-row"><span style="color:var(--text-secondary)">Просадка ном. / пик.:</span><strong class="mono" id="sum-sag" style="color:var(--primary-bright)">-2.6 В / -4.2 В</strong></div>
+      <div class="summary-row"><span style="color:var(--text-secondary)">U под нагрузкой (ном/пик):</span><strong class="mono" id="sum-uload">69.4 В / 67.8 В</strong></div>
+      <div class="summary-row"><span style="color:var(--text-secondary)">Токи ном. / пик.:</span><strong class="mono" id="sum-amp">350 А / 560 А</strong></div>
+      <div class="summary-row"><span style="color:var(--text-secondary)">Мин. ток BMS:</span><strong class="mono" id="sum-bms">от 440 А</strong></div>
+      <div class="summary-row"><span style="color:var(--text-secondary)">Шины:</span><strong class="mono" id="sum-bus">Сэндвич медь + никель (от 15–20 мм²)</strong></div>
+      <div class="summary-row"><span style="color:var(--text-secondary)">Выбранные провода:</span><strong class="mono" id="sum-wire-cur">AWG 8 / бал. AWG 22</strong></div>
+      <div class="summary-row"><span style="color:var(--text-secondary)">Рекомендуемый силовой AWG:</span><strong class="mono" id="sum-wire-rec" style="color:var(--accent-bright)">AWG 2 (33.6 мм²)</strong></div>
+      <div class="summary-row"><span style="color:var(--text-secondary)">Габариты блока АКБ:</span><strong class="mono" id="sum-dim">452 × 160 × 75 мм</strong></div>
+      <div class="summary-row"><span style="color:var(--text-secondary)">Общая высота с блоками:</span><strong class="mono" id="sum-total-h">94 мм</strong></div>
+      <div class="summary-row"><span style="color:var(--text-secondary)">Масса по компонентам:</span><strong class="mono" id="sum-weight">12.31 кг</strong></div>
+      <div class="summary-row"><span style="color:var(--text-secondary)">Стоимость ячеек:</span><strong class="mono" id="sum-cost">63 000 ₽</strong></div>
+
+      <div id="wire-rec-box" class="bcalc-alert-warn" style="display:none;"></div>
+      <div id="blocks-warn-box" class="bcalc-alert-err" style="display:none;"></div>
+      <div id="sag-warning-box" class="bcalc-alert-err" style="display:none;"></div>
+    </div>
+
+    <div class="panel-card">
+      <div class="sec-head">
+        <span class="sec-title">Нагрузочный тест и КПД</span>
+        <span class="sec-hint mono" id="sim-crate-lbl">1.0C</span>
+      </div>
+      <input type="range" class="bcalc-range" id="sim-load-pct" min="10" max="150" value="100" oninput="updateAll()" />
+      <div class="sim-box mono">
+        <div class="sim-line"><span>Ток теста:</span><strong id="sim-i">350.0 А</strong></div>
+        <div class="sim-line"><span>U под нагрузкой:</span><strong id="sim-u">69.4 В</strong></div>
+        <div class="sim-line"><span>Мощность / КПД:</span><strong id="sim-eff">24.3 кВт / 96.4%</strong></div>
+        <div class="sim-line"><span>Расчётное время (1.0×Ah):</span><strong id="sim-time">0.10 ч (6 мин)</strong></div>
+      </div>
+    </div>
+
+    <div class="panel-card">
+      <div class="sec-head">
+        <span class="sec-title">Сравнение конфигураций</span>
+        <button type="button" class="choice-btn bcalc-btn-sm" onclick="addSnapshotToCompare()">+ Зафиксировать</button>
+      </div>
+      <div id="compare-list" class="step-list">
+        <div class="step-item">Нажмите «+ Зафиксировать», чтобы сравнить варианты сборок</div>
+      </div>
+    </div>
+
+    <div class="panel-card" id="config-transfer">
+      <div class="sec-head"><span class="sec-title">Сохранение и перенос сборки</span></div>
+      <div class="toggle-row">
+        <button class="choice-btn" id="config-save">Экспорт (.json)</button>
+        <button class="choice-btn" id="config-load">Импорт (.json)</button>
+      </div>
+      <div class="toggle-row" style="margin-top:8px">
+        <button class="choice-btn" id="config-copy">Скопировать код</button>
+        <button class="choice-btn" id="config-paste">Вставить код</button>
+      </div>
+      <input hidden type="file" id="config-file" accept=".json,application/json" />
+      <div role="status" id="config-status"></div>
+    </div>
+
+    <div class="author-footer-bar">
+      <span>Нашли ошибку в расчётах или есть идея?</span>
+      <a href="https://t.me/codex484" class="author-link mono" onclick="return openAuthorTg(event)">
+        <svg width="24" height="24" class="icon" style="width:15px; height:15px;" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span>@codex484</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- РАЗДЕЛ 5: 3D ВИД -->
+  <div id="sec-3d" class="main no-pad">
+    <div class="hud-3d-top">
+      <button type="button" class="cam-btn active" id="btn-3d-mode-visual" onclick="set3DStyleMode('visual')">3D визуализация</button>
+      <button type="button" class="cam-btn" id="btn-3d-mode-eng" onclick="set3DStyleMode('engineering')">3D инженерный вид</button>
+      <button type="button" class="cam-btn" id="btn-3d-blocks-toggle" onclick="toggle3DBlocksDrawer()">Блоки (X/Y/Z)</button>
+      <button type="button" class="cam-btn" onclick="setCam('iso')">Изометрия</button>
+      <button type="button" class="cam-btn" onclick="setCam('top')">Сверху</button>
+      <button type="button" class="cam-btn" onclick="setCam('side')">Сбоку</button>
+      <button type="button" class="cam-btn" onclick="setRot(!state.rot)">90°</button>
+    </div>
+
+    <div id="hud-3d-blocks-panel" class="hud-3d-drawer">
+      <div class="sec-head">
+        <span class="sec-title">Позиции, поворот и размеры в 3D</span>
+        <button type="button" class="choice-btn bcalc-btn-sm" onclick="toggle3DBlocksDrawer()">Закрыть</button>
+      </div>
+      <div class="axis-legend">
+        <strong>X</strong> — длина (вдоль деки) • <strong>Y</strong> — ширина (поперёк) • <strong>Z</strong> — высота (от дна вверх), всё в мм.
+      </div>
+      <div id="blocks-editor-3d" class="step-list"></div>
+    </div>
+
+    <div id="canvas-3d-wrap"></div>
+    <div class="hud-3d-bot">
+      <label><input type="checkbox" checked onchange="state.layers.box=this.checked; draw3D();" />Дека</label>
+      <label><input type="checkbox" checked onchange="state.layers.holders=this.checked; draw3D();" />Холдеры</label>
+      <label><input type="checkbox" checked onchange="state.layers.nickel=this.checked; draw3D();" />Шины</label>
+      <label><input type="checkbox" checked onchange="state.layers.wires=this.checked; draw3D();" />Провода</label>
+      <label><input type="checkbox" checked onchange="state.layers.elec=this.checked; draw3D();" />Блоки</label>
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <button type="button" class="bcalc-nav-btn active" onclick="switchSection('cells', this)">
+      <svg width="24" height="24" class="icon" viewBox="0 0 24 24"><rect x="7" y="6" width="10" height="15" rx="1.5"/><path d="M10 3h4v3h-4z"/></svg>
+      <span>Ячейки</span>
+    </button>
+    <button type="button" class="bcalc-nav-btn" onclick="switchSection('build', this)">
+      <svg width="24" height="24" class="icon" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg>
+      <span>Сборка S×P</span>
+    </button>
+    <button type="button" class="bcalc-nav-btn" onclick="switchSection('deck', this)">
+      <svg width="24" height="24" class="icon" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+      <span>Дека / Бокс</span>
+    </button>
+    <button type="button" class="bcalc-nav-btn" onclick="switchSection('summary', this)">
+      <svg width="24" height="24" class="icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+      <span>Итоги</span>
+    </button>
+    <button type="button" class="bcalc-nav-btn" onclick="switchSection('3d', this)">
+      <svg width="24" height="24" class="icon" viewBox="0 0 24 24"><path d="M12 2l9 5v10l-9 5-9-5V7l9-5z"/><path d="M12 22V12M21 7l-9 5L3 7"/></svg>
+      <span>3D вид</span>
+    </button>
+  </div>
+
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
